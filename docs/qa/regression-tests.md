@@ -66,8 +66,7 @@ Device or browser: the test phone, in Chrome.
 Preconditions:
 
 - The build under test runs, and the phone reaches it.
-- The API reaches a Grocy with the product barcode `5449000000996`, or the
-  Grocy mock of the end-to-end tests.
+- The API reaches a Grocy with the product barcode `5449000000996`.
 
 Steps:
 
@@ -103,8 +102,7 @@ Preconditions:
 
 - The build under test runs, and the phone reaches it over HTTPS. Chrome
   gives the camera to a secure origin only.
-- The API reaches a Grocy with the product barcode `5449000000996`, or the
-  Grocy mock of the end-to-end tests.
+- The API reaches a Grocy with the product barcode `5449000000996`.
 - A printed or on-screen EAN-13 barcode `5449000000996` and a Data Matrix
   or QR code with any text are at hand.
 
@@ -252,8 +250,7 @@ device that reads a code and sends the code to the app as key presses.
 Preconditions:
 
 - The build under test runs, and the computer reaches it.
-- The API reaches a Grocy with the product barcode `5449000000996`, or the
-  Grocy mock of the end-to-end tests.
+- The API reaches a Grocy with the product barcode `5449000000996`.
 - The hardware scanner sends Enter after the code and sends no code prefix
   (the AIM identifier). The host keyboard layout and the layout of the
   hardware scanner are both US.
@@ -306,8 +303,7 @@ scanner in keyboard mode.
 Preconditions:
 
 - The build under test runs, and the phone reaches it.
-- The API reaches a Grocy with the product barcode `5449000000996`, or the
-  Grocy mock of the end-to-end tests.
+- The API reaches a Grocy with the product barcode `5449000000996`.
 - The hardware scanner is paired with the phone, sends Enter after the code,
   and sends no code prefix.
 - A printed EAN-13 barcode `5449000000996` is at hand.
@@ -389,8 +385,7 @@ mode.
 Preconditions:
 
 - The build under test runs, and the computer reaches it.
-- The API reaches a Grocy with the product barcode `5449000000996`, or the
-  Grocy mock of the end-to-end tests.
+- The API reaches a Grocy with the product barcode `5449000000996`.
 - A printed EAN-13 barcode `5449000000996` is at hand.
 
 Steps:
