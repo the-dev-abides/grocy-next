@@ -5,9 +5,8 @@
     "checkJs": true,
     "outDir": "out-tsc/mocks",
     "tsBuildInfoFile": "out-tsc/mocks/tsconfig.tsbuildinfo",
-    "types": ["node"],
-    "allowImportingTsExtensions": true
+    "types": ["node"]
   },
-  "include": ["src/**/*.mjs", "src/**/*.ts"],
+  "include": ["src/**/*.mjs"],
   "exclude": ["out-tsc", "eslint.config.mjs"]
 }

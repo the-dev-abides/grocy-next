@@ -20,9 +20,6 @@
   ],
   "references": [
     {
-      "path": "../../tools/mocks"
-    },
-    {
       "path": "../../libs/shared/next-api/tsconfig.lib.json"
     },
     {

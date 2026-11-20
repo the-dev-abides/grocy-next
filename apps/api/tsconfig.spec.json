@@ -16,7 +16,6 @@
   },
   "include": [
     "vitest.config.mts",
-    "vitest.global-setup.mts",
     "rspack.config.ts",
     "src/**/*.spec.ts",
     "src/**/*.d.ts"

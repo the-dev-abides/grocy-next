@@ -1,8 +1,6 @@
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
-import { MOCK_URLS } from './vitest.global-setup.mts';
-
 export default defineConfig(() => {
   return {
     cacheDir: '../../node_modules/.vite/apps/api',
@@ -23,18 +21,13 @@ export default defineConfig(() => {
         provider: 'v8' as const,
         reportsDirectory: './test-output/vitest/coverage',
       },
-      // The tests run on SQLite in memory and write no file. The Grocy
-      // variables and the Open Facts variable point at the two Imposter
-      // mocks that the global setup starts.
+      // The tests run on SQLite in memory and write no file.
       env: {
         DB_FILE: ':memory:',
         GROCY_API_KEY: 'test',
-        GROCY_URL: MOCK_URLS.grocy,
-        OPEN_FACTS_URL: MOCK_URLS.openFacts,
       },
       environment: 'node',
       globals: true,
-      globalSetup: './vitest.global-setup.mts',
       include: ['src/**/*.spec.ts'],
       name: 'api',
       reporters: ['default'],

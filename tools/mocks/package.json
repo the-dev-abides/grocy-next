@@ -3,14 +3,6 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "exports": {
-    "./start-mocks": {
-      "types": "./src/start-mocks.ts",
-      "import": "./src/start-mocks.ts",
-      "default": "./src/start-mocks.ts"
-    },
-    "./package.json": "./package.json"
-  },
   "nx": {
     "name": "mocks",
     "tags": [
