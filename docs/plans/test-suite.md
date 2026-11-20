@@ -6,139 +6,133 @@ The tests prove that the app behaves correctly. A developer can rewrite the inte
 
 This plan writes the tests that the team should have written from the start. It does not do red, green, refactor now, because the code exists. Each test still has the form that lets a developer use that loop in the future.
 
-## The rules for every test
+## The kinds of test
 
-1. The test calls only a public interface. For a library, the public interface is what `src/index.ts` exports, and the HTTP routes of the controllers that its module registers. For the web app, the public interface is a page, as the user sees it.
+- **Unit tests.** Every test in a library, in the API app, and in the web app is a unit test. A unit is a unit of behaviour, not one class or one function. The test runs the real internal modules together, inside the test process. It starts no other process, it needs no installed tool, and it opens no network port. It fakes only the external systems.
+- **End-to-end tests.** The Playwright tests in `apps/web-e2e` run the real web app and the real API against the Imposter mocks. Imposter serves only these tests.
+
+## The rules for every unit test
+
+1. The test calls only a public interface. For a library, the public interface is what `src/index.ts` exports, and the HTTP routes of the controllers that its Nest module registers. For the web app, the public interface is a page, as the user sees it.
 2. The test checks only what the caller sees. For a route, that is the status and the body. For a page, that is the text and the controls on the screen.
-3. The test fakes only a system boundary. The boundaries are Grocy, Open Food Facts, the Next API (for the web app), time, randomness, and the browser APIs such as the camera.
-4. The test has three parts in this order: arrange, act, assert. A blank line separates the parts.
-5. The test name says the behaviour, in the words of the domain. Example: "a consume above the stock keeps the Grocy message as the row error". The name never says how the code works.
-6. The expected value is a known literal or a worked example from a spec. The test never computes the expected value the way the code does.
+3. The test fakes only an external system:
+   - Grocy and Open Food Facts: MSW answers the HTTP calls inside the test process.
+   - The Next API, for the web app: MSW answers the HTTP calls inside the test process.
+   - The database: SQLite in memory, inside the test process.
+   - Time and randomness: the Vitest fake timers.
+   - The browser APIs, for example the camera: a fake in the test.
+4. The test declares every fake answer that it needs in its arrange section. The reader sees where each value comes from. No test depends on a hidden fixture file.
+5. Each test is independent of every other test. Each test gets a new database, new fake answers, and a new store. A test never depends on the data or the order of another test.
+6. The test never checks what the code sent to a fake. A fake only answers. The test checks the result through the public interface.
 7. The test never checks a call count, a call order, a render count, object identity, a private field, or the database directly.
-8. The spec file sits next to the module that owns the interface. The end-to-end tests stay in `apps/web-e2e`.
-9. The test exports nothing from production code. If a path is not reachable from the interface, the agent reports it. The agent does not add an export.
+8. The comments `// Arrange`, `// Act`, and `// Assert` mark the start of each part of the test, in this order.
+9. The test name says the behaviour in the words of the domain. Example: "a consume above the stock keeps the Grocy message as the row error". The name never says how the code works.
+10. The expected value is a known literal, a value that the arrange section declares, or a worked example from a spec. The test never computes the expected value the way the code does.
+11. The spec file sits next to the module that owns the public interface. A module that an interface reaches gets no spec file of its own.
+12. Production code exports nothing only for a test. If no test can reach a path through a public interface, the agent reports the path. The agent does not add an export.
 
-## The seams
+## The check of the old setup
 
-A seam is the public interface where a test watches the behaviour.
-
-### The libraries
-
-Each library gets its own Nest test app. The test app imports the library module, `NextApiModule`, and TypeORM on SQLite in memory. The test sends HTTP calls to the routes with `fetch`, or it calls the exported tool classes. Imposter fakes Grocy and Open Food Facts, with the response files that the end-to-end tests use.
-
-| Library                       | The public interface                                                                                                                                                                               | The spec file                                                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `libs/shared/next-api`        | The guard, the pipe, the serializer, and the error filter of `NextApiModule`, `Problem`, `toolInputOf`, `NoQuery`, `locationOf`. A small controller in the spec file uses them as a consumer does. | `next-api.module.spec.ts`                                                                                           |
-| `libs/inventory/products`     | The routes of the products controller and the master data controller, `ProductsTools`, `MasterDataTools`, `readConsumeProducts`, `grocyRefused`.                                                   | `products.module.spec.ts`, `products.tools.spec.ts`, `master-data.tools.spec.ts`                                    |
-| `libs/inventory/review-queue` | The routes of the pending scans controller and the bookings controller, `PendingScansService`, `ReviewQueueTools`, the lookup worker as seen through a poll of a row, the migrations.              | `review-queue.module.spec.ts`, `review-queue.tools.spec.ts`, more files by behaviour area if one file gets too long |
-
-The review queue has many behaviours: create, repeat scans, edits, flips, accept of each booking type, lookup, and problems. If one file gets too long, the agent splits it by behaviour area, for example `pending-scans.spec.ts` and `bookings.spec.ts`. Each file still calls the module through HTTP.
-
-### The API app
-
-The API app holds only its own logic: the MCP token guard, the MCP on and off rule, the storage options, the health routes, and the start-up checks. The tests start the whole app, as a user starts it. No test in the API app tests the behaviour of a library.
-
-| The public interface                                                            | The spec file                         |
-| ------------------------------------------------------------------------------- | ------------------------------------- |
-| The started app: health, MCP auth, MCP off, a short token, a bad storage option | `apps/api/src/app/app.module.spec.ts` |
-
-### The web app
-
-The web app has no `index.ts`. Its public interface is the pages that the router opens. Each page test renders the page with the real store and the real router. A fake Next API answers the HTTP calls. The test acts as the user does: it types, clicks, and presses keys. The test checks the screen.
-
-| Page                                 | The spec file                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| The shell and the navigation         | `shell/shell.spec.tsx`                                                                            |
-| The product list                     | `stock/products-page.spec.tsx`                                                                    |
-| The Purchase scan screen             | `scan/purchase-scan-page.spec.tsx`                                                                |
-| The Inventory scan screen            | `scan/inventory-scan-page.spec.tsx`                                                               |
-| The Consume and Transfer scan screen | `scan/consume-transfer-scan-page.spec.tsx`                                                        |
-| The review queue                     | `review-queue/review-queue-page.spec.tsx`, more files by behaviour area if one file gets too long |
-
-The page tests reach the rules in `stock-plan.ts`, `row-state.ts`, `queue-filter.ts`, `bulk-edit.ts`, `scan-outcome.ts`, `repeat-rule.ts`, `hardware-scanner.ts`, and the other modules. These modules get no spec of their own. A page test uses a fake clock for the time rules, such as the one-second repeat gap and the one-second scanner discard.
-
-The camera and the decoder worker need a real browser. The end-to-end camera test covers them.
-
-### The end-to-end tests
-
-The Playwright tests drive the real app, the real API, and the Imposter mocks, as ADR 0015 decided. They cover the user journeys from spec 88 and spec 140: the camera scan, the typed code, the hardware scanner, the review queue lookup, the new product form, the accept of each booking type, the filters, and the bulk edit. A test checks only the screen. A test never reads the Imposter request log.
-
-The two kept files, `smoke.spec.ts` and `products.spec.ts`, stay.
-
-Three unit spec files also stay for now: `code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts`. Each one tests an internal module directly, so ADR 0015 does not allow them. Each one goes when the interface tests cover its paths.
-
-## The decisions
-
-The maintainer accepted these decisions. ADR 0015 records them.
-
-1. Mock Service Worker (MSW) fakes the Next API in the page tests. The handlers use the types of the generated API file.
-2. `@testing-library/user-event` sends the user actions in the page tests.
-3. One Vitest start file in `tools/mocks` starts the two Imposter mocks for each test project. Each project gets two ports of its own.
-4. An agent adds a Grocy response file to the mock when a path needs one. The household stays small and uses no real household name.
-5. Every Vitest project measures branch coverage. CI enforces a minimum for each project. The first minimum is the measured value after the first full run. The minimum can go up and never goes down.
-6. ADR 0015 is rewritten as the ADR for the whole test suite. The old test seams were a mistake from the start, so the rewrite has no "amended" or "superseded" note. The "Testing Decisions" sections of specs 88, 89, and 140 are corrected to match.
+Each part of the old test setup gets a check against these rules before it stays. No part stays only because an old document decided it. If an old decision conflicts with the rules, I tell the maintainer before I continue.
 
 ## The steps
 
-### Step 1: fix CI and the documents
+### Step 1: undo the Imposter setup for the unit tests
 
-1. Remove the exports, files, and packages that knip reports as unused.
-2. Correct the comments in the Vitest configs and `docs/development.md` to match ADR 0015.
-3. Move the Imposter start file from `apps/api` to `tools/mocks`.
-4. Make sure that the lint, the type check, and knip pass.
+Commit 91530b2 moved the Imposter start to `tools/mocks`, so that each unit test project could start the mocks. The unit tests do not use Imposter, so this step removes that work:
 
-ADR 0015 and the three specs are already corrected.
+1. Delete `tools/mocks/src/start-mocks.ts` and `tools/mocks/src/imposter-options.ts`.
+2. Delete `apps/api/vitest.global-setup.mts`. Remove the global setup and the mock URLs from `apps/api/vitest.config.mts`.
+3. Remove the `exports` field from `tools/mocks/package.json`, the `@grocy-next/mocks` dev dependency from `apps/api/package.json`, and the TypeScript include and the project reference that the move added.
+4. Correct `docs/development.md`: Imposter serves only the end-to-end tests.
+5. Tell the maintainer that the `test` CI job no longer needs the Imposter CLI. The maintainer changes the workflow file.
+6. Make sure that the lint, the type check, the format check, and knip pass.
 
-### Step 2: the exemplars
+### Step 2: correct the documents
 
-The exemplars are the first tests. The agents copy their form. You and I refine them until they are perfect.
+1. Correct ADR 0015 to match this plan. It has no "amended" or "superseded" note.
+2. Correct the "Testing Decisions" sections of specs 88, 89, and 140 on GitHub to match this plan.
 
-1. **A library exemplar:** the product list route of `libs/inventory/products`. It is simple. It shows the Nest test app, the Imposter start, the HTTP call, and the arrange, act, assert form.
-2. **A web exemplar:** the product list page in `apps/web`. It is simple. It shows the render with the real store and router, the fake Next API, a user action, and the check of the screen. It adds MSW, `@testing-library/react`, and `@testing-library/user-event` at their latest stable versions. Knip refuses a package that no file uses, so the packages come with the first test that uses them.
+### Step 3: the library exemplar
 
-I write each exemplar, and you review it. I change it until you approve it. Then I write a short brief for the agents. The brief points at the exemplars and repeats the rules of this plan.
+The file is `libs/inventory/products/src/lib/products.module.spec.ts`. It tests the product list route, `GET /products`.
 
-### Step 3: the end-to-end exemplar
+The setup:
 
-After you approve the two exemplars, I write one end-to-end test the same way: the Consume of 5449000000996 on the Consume and Transfer scan screen. You review it until you approve it.
+1. The packages: `msw` and `light-my-request`, each at its latest stable version that the release age rule of the repo allows. `light-my-request` sends a request to the Express handler of the app inside the process, with no port.
+2. The Vitest config of the library gets the SWC plugin, so that Nest reads the decorators. It sets `GROCY_URL` to `http://grocy.test` and `GROCY_API_KEY` to `test`. No real host has the name `grocy.test`.
+3. The spec file creates one MSW server with `setupServer()` from `msw/node`. It starts the server before the tests with `onUnhandledRequest: 'error'`, so a Grocy call that no test declared fails the test. It resets the handlers after each test, and it closes the server after the tests.
+4. A test fixture starts a new app for each test: `NestFactory.create` with a test module that imports `NextApiModule` and `ProductsModule` from the library's `index.ts`, then `app.init()`. The fixture closes the app after the test.
 
-### Step 4: the agents
+The tests:
 
-Each agent works on one area, in its own git worktree, on its own branch. Each agent gets the brief, the exemplars, and a narrow list of interfaces.
+1. **"lists every active product of the household".**
+   - Arrange: an MSW handler for `GET http://grocy.test/api/objects/products` answers two product rows. Each row is a full Grocy product row, as `docs/reference/grocy-openapi.json` defines it. The two products are "Coca-Cola Original 330 ml" with id 1, and "Philadelphia Original 150 g" with id 2.
+   - Act: the test sends `GET /products` to the app.
+   - Assert: the status is 200. The body is `{ items: [...] }` with the id, the name, and the description of the two products, as literals.
+2. **"refuses a query field with the validation problem".**
+   - Arrange: no Grocy handler.
+   - Act: the test sends `GET /products?name=Yoghurt` to the app.
+   - Assert: the status is 400. The body has the four fields that ADR 0014 defines: `type` is `/problems/validation`, `status` is 400, `instance` is `/products`, and `errors` is `[{ path: 'name', message: 'unknown field' }]`. The test does not check `title` or `detail`, because no spec defines their text.
 
-| Agent | The area                                                                                |
-| ----- | --------------------------------------------------------------------------------------- |
-| 1     | `libs/shared/next-api`                                                                  |
-| 2     | `libs/inventory/products`                                                               |
-| 3     | `libs/inventory/review-queue`: create, repeat scans, edits, flips, delete               |
-| 4     | `libs/inventory/review-queue`: accept of each booking type, problems, lookup, the tools |
-| 5     | `apps/api`                                                                              |
-| 6     | The web shell, the product list, and the three scan screens                             |
-| 7     | The review queue page                                                                   |
-| 8     | The end-to-end journeys                                                                 |
+The proof: for each test, I break the behaviour in the production code, I see the test fail, and I restore the code. The maintainer reviews the exemplar until the maintainer approves it.
 
-An agent does not change production code. If a path needs a change, the agent stops and reports it to me. I bring each change to you.
+### Step 4: the web exemplar
 
-### Step 5: the review of each area
+The file is `apps/web/src/app/stock/products-page.spec.tsx`. It tests the product list page at the route `/stock`.
 
-A separate review agent reads each area. It did not write the tests, so its view is not tied to the author. It checks every test against the rules of this plan. It asks: "Will a technical lead approve this test, or ask for a change?" A test that fails the review goes back to its author.
+The setup:
 
-The review also proves that each test can fail. For a sample of tests in each area, the reviewer breaks the behaviour in the production code, sees the test fail, and restores the code.
+1. The packages: `@testing-library/react` and `@testing-library/dom`, each at its latest stable version that the release age rule of the repo allows. `msw` is already there from step 3. `@testing-library/user-event` comes with the first test that has a user action.
+2. The spec file creates one MSW server with `setupServer()` from `msw/node`, with `onUnhandledRequest: 'error'`. It resets the handlers after each test.
+3. Each test renders `App` inside `MemoryRouter` at `/stock` and inside a Redux `Provider` with a new store. The store module now exports one shared store. A new store for each test needs a store factory in `apps/web/src/app/store.ts`. That is a production code change, so I bring it to the maintainer first.
+4. Each MSW handler answers with the types of the generated API file, `apps/web/src/app/api/next-api.ts`. The type check then finds a fake answer that differs from the API.
 
-### Step 6: the coverage report
+The test:
 
-1. I run the coverage report for each project.
+1. **"shows every product of the household".**
+   - Arrange: an MSW handler for `GET /api/v2/products` answers `{ items: [...] }` with two products: "Coca-Cola Original 330 ml" and "Philadelphia Original 150 g".
+   - Act: the test renders the page at `/stock`.
+   - Assert: the screen shows "2 products" and the names of the two products.
+
+The proof and the review are the same as in step 3.
+
+### Step 5: the end-to-end exemplar
+
+The file is `apps/web-e2e/src/consume-transfer.spec.ts`. The test is **"a typed code makes one Consume row"**:
+
+- Arrange: open the Consume and Transfer scan screen from the top bar.
+- Act: type 5449000000996 in the typed code field.
+- Assert: one Consume row shows, with the fork and knife icon and "Opens a new pack".
+
+The test checks only the screen. The proof and the review are the same as in step 3.
+
+### Step 6: the agents
+
+After the maintainer approves the three exemplars, agents write the other tests. Each agent works on one area, in its own git worktree, on its own branch. Each agent gets the rules of this plan, the three exemplars, and its area. An agent does not change production code. If a path needs a change, the agent stops and reports it.
+
+### Step 7: the review
+
+A separate review agent reads each area. It checks every test against the rules of this plan. It asks: "Will a technical lead approve this test, or ask for a change?" A test that fails the review goes back to its author. For a sample of tests in each area, the reviewer breaks the behaviour, sees the test fail, and restores the code.
+
+### Step 8: the coverage
+
+1. I run the branch coverage report for each project.
 2. For each branch that no test reaches, I find the reason.
-3. If the branch is dead code, I report it, and you decide if it goes.
+3. If the branch is dead code, I report it, and the maintainer decides if it goes.
 4. If only a real browser or a real device reaches the branch, I check that an end-to-end test or a QA case covers it.
 5. Otherwise an agent adds a test through the public interface.
+6. CI enforces a minimum for each project at the measured value. The minimum can go up and never goes down.
 
-### Step 7: the merge
+### Step 9: the merge
 
-I merge the branches of the agents into the working branch, one at a time. The lint, the type check, knip, and all tests must pass after each merge. Then you review the result.
+I merge the branches of the agents into the working branch, one at a time. The lint, the type check, knip, and all tests must pass after each merge. Then the maintainer reviews the result.
+
+### Step 10: the old unit spec files
+
+`code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts` test internal modules directly. Each one goes when the interface tests cover its paths.
 
 ## What this plan does not do
 
 - It does not change the behaviour of the app.
-- It does not refactor production code. A refactor that a test needs comes to you first.
-- It does not test a module directly when its page or its library interface reaches the module.
+- It does not refactor production code. A change that a test needs goes to the maintainer first.
