@@ -59,6 +59,14 @@ process when it is not one. `GLOSSARY.md` has the approved names.
 A lint error is fixed in the code, never in the configuration. ADR 0016
 records the checks and the hook that guards them.
 
+## Tests
+
+Agents write most of the tests in this repo. The main failure of an agent is
+a test that checks the implementation instead of the behaviour. A test calls
+only a public interface and checks only what the caller sees. A test checks
+the correct behaviour from `docs/requirements` or a spec, not the behaviour
+of the current code. ADR 0015 records the rules.
+
 ## Dependency rule
 
 Before you add a package, run `npm view <name> version`. Do not use a version

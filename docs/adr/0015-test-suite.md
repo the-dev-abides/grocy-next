@@ -4,12 +4,37 @@ status: accepted
 
 # The test suite
 
+Agents write most of the tests in this repo. The main failure of an agent is
+a test that checks the implementation instead of the behaviour. Such a test
+breaks when a developer rewrites the internals, and it can lock in a bug of
+the current code. We decided that every test checks the correct behaviour
+through a public interface, that every logic path has a test, and that the
+review and the mutation testing find a test that checks the implementation.
+
 The tests prove that Grocy Next behaves correctly. A developer can rewrite
-the internals of a module, and the tests stay the same. We decided that every
-test checks behaviour through a public interface, that every logic path has a
-test, that each library tests itself, that the web app tests its pages as a
-user uses them, and that Playwright tests the user journeys against the real
-app.
+the internals of a module, and the tests stay the same.
+
+## The kinds of test
+
+The names of the kinds of test are not the same across the industry. This
+repo uses these names:
+
+- **Integration test.** An integration test runs the real modules of one app
+  or library together, in one process, and fakes only the external systems.
+  Kent C. Dodds uses the name "integration test" for this kind of test.
+  Martin Fowler calls it a "sociable unit test". Every test in a library, in
+  the API app, and in the web app is an integration test. An integration
+  test starts no other process, needs no installed tool, and opens no
+  network port. The storage tests in CI are the one exception.
+- **Storage test.** A storage test is an integration test where the database
+  engine decides the result. Its file name ends in `.storage.spec.ts`. On a
+  developer machine, it runs on SQLite in memory. In CI, a separate job runs
+  it a second time on a real PostgreSQL.
+- **End-to-end test.** An end-to-end test runs the real web app and the real
+  Next API in a browser. The Playwright tests in `apps/web-e2e` are the
+  end-to-end tests.
+
+This repo has no tests that test one module alone.
 
 ## The rules for every test
 
@@ -18,29 +43,51 @@ app.
   wrong.
 - A test checks only what the caller sees. For an HTTP route, that is the
   status and the body. For a page, that is the text and the controls on the
-  screen. A test never reads the database, a private field, internal state,
-  or the request log of a mock.
-- A test fakes only a system boundary: Grocy, Open Food Facts, Mealie, the
-  Next API for the web app, time, randomness, and the browser APIs such as
-  the camera. A test never fakes a module of the repo.
+  screen. A test never reads the database, a private field, or internal
+  state.
+- A test fakes only an external system: Grocy, Open Food Facts, Mealie, the
+  Next API for the web app, the database, time, randomness, and the browser
+  APIs such as the camera. A test never fakes a module of the repo.
+- A test declares every fake answer that it needs in its arrange section. No
+  test depends on a hidden fixture file.
+- Each fake answer has the type of the API that it replaces. A fake Grocy
+  answer has a type from the generated Grocy types. A fake Next API answer
+  has a type from the generated Next API file.
+- Each test is independent of every other test. Each test gets a new
+  database, new fake answers, and a new store.
+- A test checks the request that the code sent only for a command. A command
+  is a request that changes data in an external system, for example a
+  consume in Grocy. For a command, the test can check the method, the URL,
+  and the body. For a request that only reads data, the test never checks
+  the request.
 - A test never checks a call count, a call order, a render count, or object
   identity.
-- A test has three parts in this order: arrange, act, assert. A blank line
-  separates the parts.
+- The comments `// Arrange`, `// Act`, and `// Assert` mark the three parts
+  of a test, in this order.
 - The test name says the behaviour in the words of the domain. The name
   never says how the code works.
-- The expected value is a known literal or a worked example from a spec. A
-  test never computes the expected value the way the code does.
-- The spec file sits next to the module that owns the public interface. The
-  end-to-end tests are the one exception. They live in `apps/web-e2e`,
-  because they test the whole app.
-- A module that a public interface reaches gets no spec file of its own. The
-  test of the interface covers its paths.
+- The expected value is a known literal, a value that the arrange section
+  declares, or a worked example from a spec. A test never computes the
+  expected value the way the code does.
+- The spec file sits next to the module that owns the public interface. A
+  module that a public interface reaches gets no spec file of its own. The
+  end-to-end tests live in `apps/web-e2e`, because they test the whole app.
 - If no test can reach a path through a public interface, the path is dead
   code, or the module needs its own public interface. The developer brings
   the path to the maintainer and does not add an export for a test.
-- Every Vitest project measures branch coverage. CI enforces a minimum for
-  each project. The minimum can go up and never goes down.
+
+## The tests for a bug
+
+- A test takes each expected behaviour from `docs/requirements` or from a
+  spec on GitHub, never from the current code.
+- If the source does not say what is correct, the agent stops and asks the
+  maintainer.
+- If the code does not do the correct behaviour, the test still checks the
+  correct behaviour. A GitHub issue records the bug. The test has the Vitest
+  marker `test.fails` and a comment above it with the issue link. CI then
+  stays green while the bug exists.
+- When a developer fixes the bug, the marked test fails. The developer then
+  removes the marker and closes the issue.
 
 ## The seams
 
@@ -50,10 +97,12 @@ A seam is the public interface where a test watches the behaviour.
 
 The public interface of a library is what its `src/index.ts` exports, and
 the HTTP routes of the controllers that its Nest module registers. The tests
-of a library start a Nest test app with the library module, `NextApiModule`,
-and TypeORM on SQLite in memory. The tests send HTTP calls to the routes
-with `fetch`, or they call the exported classes. The Imposter mocks fake
-Grocy and Open Food Facts.
+of a library start a Nest app with the library module, `NextApiModule`, and
+TypeORM on SQLite in memory. `light-my-request` sends each request to the
+Express handler of the app inside the process, with no port. MSW answers the
+calls to Grocy and Open Food Facts inside the test process. MSW starts with
+`onUnhandledRequest: 'error'`, so a call that no test declared fails the
+test.
 
 A library with no Nest module, or an export with no route, gets tests that
 use the export as a consumer does. For example, the tests of
@@ -70,18 +119,25 @@ starts it. No test in the API app tests the behaviour of a library.
 ### The web app
 
 The web app has no `index.ts`. Its public interface is the pages that the
-router opens. A page test renders the page with the real store and the real
-router. Mock Service Worker (MSW) answers the HTTP calls to the Next API at
-the `fetch` boundary. The MSW handlers use the types of the generated API
-file, so the type check finds a fake answer that differs from the API. The
-test acts as a user does, with `@testing-library/user-event`, and checks the
-screen.
+router opens. A page test renders the page with a new store and the real
+router. MSW answers the HTTP calls to the Next API inside the test process.
+The test acts as a user does, with `@testing-library/user-event`, and checks
+the screen.
 
 The page tests reach the rule modules of the web app, for example the stock
 plan, the row state, the queue filter, the bulk edit, the scan outcome, the
-repeat rule, and the hardware scanner listener. A page test uses a fake
-clock for a time rule, for example the 1 second repeat gap of ADR 0009 and
-the 1 second discard of the hardware scanner.
+repeat rule, and the hardware scanner listener. A page test uses the Vitest
+fake timers for a time rule, for example the 1 second repeat gap of ADR 0009
+and the 1 second discard of the hardware scanner.
+
+### The storage tests
+
+A behaviour gets a storage test only if the database engine decides the
+result: sort order and the place of NULL values, text match and case,
+values that must come back unchanged, unique constraints and foreign keys,
+transactions, and migrations on an empty database. The ORM hides the SQL
+syntax of each engine, but not how each engine behaves. A developer who adds
+a query that sorts, filters, or matches text adds a storage test for it.
 
 ### The end-to-end tests
 
@@ -89,19 +145,24 @@ The Playwright tests run the real web app and the real Next API against the
 Imposter mocks. They cover the user journeys of each milestone. A test acts
 on the screen and checks the screen.
 
-## The test environment
+## The checks of the tests
+
+- Every Vitest project measures branch coverage. CI enforces a minimum for
+  each project. The minimum can go up and never goes down.
+- StrykerJS does mutation testing on demand. It makes small changes to the
+  production code, one at a time, and runs the tests against each change. A
+  change that no test finds shows a behaviour that no test checks.
+- A review agent checks each new test against these rules, and reads each
+  change that StrykerJS reports.
+
+## The end-to-end environment
 
 - The tests are automated only. No test waits on a person.
-- Imposter is the one stand-in for every external service: Grocy and Open
-  Food Facts now, Mealie later. The library tests, the API app tests, and the
-  end-to-end tests all use the same two mocks and the same response files.
-  One Vitest start file in `tools/mocks` starts the two mocks before a test
-  project and stops them after it. Each project gets two ports of its own,
-  so the projects can run at the same time.
-- Imposter runs as the native engine, one Go binary, through the Imposter
-  CLI. The CLI version and the engine version are pinned in the Imposter
-  project configuration file. CI downloads the pinned CLI release and checks
-  its checksum.
+- Imposter serves only the end-to-end tests. It runs two mocks: Grocy and
+  Open Food Facts. Imposter runs as the native engine, one Go binary,
+  through the Imposter CLI. The CLI version and the engine version are
+  pinned in the Imposter project configuration file. CI downloads the pinned
+  CLI release and checks its checksum.
 - The Grocy mock uses the Grocy OpenAPI file from the reference folder as its
   specification. Each Grocy call that the API makes has one static JSON
   response file, matched on path and query. A booking returns a fixed stock
@@ -109,14 +170,13 @@ on the screen and checks the screen.
   check Grocy Next, not Grocy. Request validation against the OpenAPI schema
   is on. Where the OpenAPI file differs from the Grocy code, the build turns
   validation off for that one resource with a comment.
-- The Open Food Facts mock is a second Imposter mock with the v3 response for
-  each unknown test code. The API reads the Open Facts base URL from an
-  environment variable; see ADR 0011.
+- The Open Food Facts mock has the v3 response for each unknown test code.
+  The API reads the Open Facts base URL from an environment variable; see
+  ADR 0011.
 - The fixture is a small household: a few locations, one store, two product
   groups, a few products with real EAN-13 codes and the names as printed on
   the package, each with a product barcode, and unknown codes with an Open
-  Food Facts record. No name in the fixture identifies a real household. A
-  test that needs a new Grocy answer adds one response file to the mock.
+  Food Facts record. No name in the fixture identifies a real household.
 - In an end-to-end test, no route handler in the browser fakes the Next API,
   Grocy, or Open Food Facts. A test can hold a real Next API answer with a
   route handler and then send it on, unchanged. Thus the API still makes the
@@ -160,12 +220,20 @@ on the screen and checks the screen.
 
 - A spec file for every module. Rejected: a test of an internal module
   breaks when the internals change and the behaviour does not.
+- Tests that check the behaviour of the current code. Rejected: the tests
+  come after the code, so such a test locks in each bug of the code.
+- Imposter for the integration tests. Rejected: each test project then
+  starts other processes, needs an installed tool, and opens network ports.
+  The fixture files also hide the fake answers from the reader of a test.
 - The library tests in the API app. Rejected: the tests then sit far from
   the code that they test, and the API app depends on every library for its
   tests.
 - Unit tests of the pure rule modules of the web app. Rejected: the rule
   modules are internals of the pages. The page tests reach every path of
   them.
+- The storage tests on SQLite only. Rejected: the app supports PostgreSQL in
+  production, and the two engines behave differently, for example in the
+  place of NULL values in a sort.
 - A hand-made stub of `fetch` in the page tests. Rejected: it has no types,
   and each test builds its own fake.
 - `fireEvent` in the page tests. Rejected: it sends one event, and a real
@@ -185,18 +253,26 @@ on the screen and checks the screen.
 
 ## Consequences
 
-- A test that needs a new Grocy call adds one response file to the mock.
+- An end-to-end test that needs a new Grocy call adds one response file to
+  the Imposter mock.
 - The places where the Grocy OpenAPI file differs from the Grocy code become
   per-resource validation exceptions in the mock config.
+- A new library, `libs/shared/grocy-api`, holds the Grocy types that the
+  fake answers use.
 - Playwright Chromium on macOS may have the native decoder. The camera test
   checks the decode, not the decoder, so it passes on both.
-- The Imposter CLI is one more tool on a developer machine. The development
-  documentation names it.
-- MSW and `@testing-library/user-event` are dev dependencies of the web app.
+- The Imposter CLI is a tool on a developer machine only for the end-to-end
+  tests. The development documentation names it.
+- MSW, `light-my-request`, Testing Library, and StrykerJS are dev
+  dependencies.
+- A test with `test.fails` is a known bug with an open issue.
 
 ## Sources
 
 - Ticket [#83](https://github.com/the-dev-abides/grocy-next/issues/83).
-- The `tdd` skill: tests at public seams, mocks only at system boundaries.
+- The test suite plan in `docs/plans/test-suite.md`.
+- The `tdd` skill: tests at public seams, fakes only at system boundaries.
 - The Testing Library documentation: MSW for the network, `user-event` for
   user actions.
+- Kent C. Dodds, "Write tests. Not too many. Mostly integration.", and
+  Martin Fowler, "Unit Test", for the names of the kinds of test.

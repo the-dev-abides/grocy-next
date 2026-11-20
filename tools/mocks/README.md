@@ -1,9 +1,9 @@
 # The Imposter mocks
 
 This folder holds the two Imposter mocks of ADR 0015: the Grocy mock and the
-Open Food Facts mock. Imposter is the one stand-in for every external
-service. The end-to-end tests and the API tests start the two mocks from this
-folder. No test needs a real Grocy and no test needs the network.
+Open Food Facts mock. Imposter serves only the end-to-end tests. The
+integration tests do not use Imposter. MSW answers their HTTP calls inside the
+test process. No test needs a real Grocy and no test needs the network.
 
 ## The Imposter CLI
 
@@ -31,8 +31,8 @@ five entity enums and the server path into the file when it serves it. The
 copy in the reference folder refers to the five enums but does not hold them,
 so a validator cannot load the copy. The script
 `src/complete-grocy-spec.mjs` writes the copy with the five enums and the
-server path to `grocy/grocy-openapi.json`. Git ignores that file. The test
-setups run the script before the mock starts.
+server path to `grocy/grocy-openapi.json`. Git ignores that file. The
+Playwright configuration runs the script before the mock starts.
 
 Request validation is on for every request. A request that does not match
 the specification gets status 400 with the validation errors in the body. The
@@ -204,8 +204,8 @@ and the Ounce.
 
 A product create with the name `Oat drink 1 l` answers the id 10. The MCP
 tool test of the product create uses it. The create captures its fields into
-the store `product10`, and the details of product 10 read that store. The API
-test files run at the same time and share one Grocy mock. Thus each test file
+the store `product10`, and the details of product 10 read that store. The
+end-to-end test files run at the same time and share one Grocy mock. Thus each test file
 that creates a product must use its own id and its own store. If two files
 use the store `product`, a create in one file can change the read of
 product 4 in the other file, and a test fails sometimes.
@@ -267,12 +267,12 @@ curl -sSfL -o tools/mocks/open-food-facts/responses/product-3017620422003.json \
 
 ## The ports
 
-| Process              | End-to-end tests | API tests   |
-| -------------------- | ---------------- | ----------- |
-| Grocy mock           | 18080            | 18082       |
-| Open Food Facts mock | 18081            | 18083       |
-| API                  | 13000            | a free port |
-| Web app              | 14200            | none        |
+| Process              | Port  |
+| -------------------- | ----- |
+| Grocy mock           | 18080 |
+| Open Food Facts mock | 18081 |
+| API                  | 13000 |
+| Web app              | 14200 |
 
 No test port is a development port. The API listens on port 3000 and the web
 dev server on port 4200 in development. A test never touches them.
