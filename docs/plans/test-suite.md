@@ -8,28 +8,48 @@ This plan writes the tests that the team should have written from the start. It 
 
 ## The kinds of test
 
-- **Unit tests.** Every test in a library, in the API app, and in the web app is a unit test. A unit is a unit of behaviour, not one class or one function. The test runs the real internal modules together, inside the test process. It starts no other process, it needs no installed tool, and it opens no network port. It fakes only the external systems.
-- **End-to-end tests.** The Playwright tests in `apps/web-e2e` run the real web app and the real API against the Imposter mocks. Imposter serves only these tests.
+The names of the kinds of test are not the same across the industry. This section defines the names that this repo uses.
 
-## The rules for every unit test
+- **Integration tests.** In this repo, an integration test runs the real modules of one app or library together, in one process, and fakes only the external systems. Kent C. Dodds uses the name "integration test" for this kind of test. Martin Fowler calls the same kind of test a "sociable unit test". We use the name "integration test". This repo has no tests that test one module alone.
+  - Every test in a library, in the API app, and in the web app is an integration test.
+  - An integration test starts no other process, needs no installed tool, and opens no network port. The storage tests are the one exception, and only in CI.
+- **Storage tests.** A storage test is an integration test where the database engine decides the result. Its file name ends in `.storage.spec.ts`. On a developer machine, it runs with the other integration tests on SQLite in memory. In CI, a separate job runs it a second time on a real PostgreSQL. The app supports both engines in production. An ORM (object-relational mapper, a library that turns code objects into database rows) hides the SQL syntax of each engine, but not how each engine behaves. For example, the two engines put NULL values in a different place in a sort.
+- **End-to-end tests.** An end-to-end test runs the real web app and the real API in a browser. The Playwright tests in `apps/web-e2e` are the end-to-end tests. Imposter mocks replace Grocy and Open Food Facts. Imposter serves only these tests.
+
+## The rules for every integration test
 
 1. The test calls only a public interface. For a library, the public interface is what `src/index.ts` exports, and the HTTP routes of the controllers that its Nest module registers. For the web app, the public interface is a page, as the user sees it.
 2. The test checks only what the caller sees. For a route, that is the status and the body. For a page, that is the text and the controls on the screen.
 3. The test fakes only an external system:
    - Grocy and Open Food Facts: MSW answers the HTTP calls inside the test process.
    - The Next API, for the web app: MSW answers the HTTP calls inside the test process.
-   - The database: SQLite in memory, inside the test process.
+   - The database: SQLite in memory, inside the test process. In CI, the storage tests also run on a real PostgreSQL.
    - Time and randomness: the Vitest fake timers.
    - The browser APIs, for example the camera: a fake in the test.
 4. The test declares every fake answer that it needs in its arrange section. The reader sees where each value comes from. No test depends on a hidden fixture file.
-5. Each test is independent of every other test. Each test gets a new database, new fake answers, and a new store. A test never depends on the data or the order of another test.
-6. The test never checks what the code sent to a fake. A fake only answers. The test checks the result through the public interface.
-7. The test never checks a call count, a call order, a render count, object identity, a private field, or the database directly.
-8. The comments `// Arrange`, `// Act`, and `// Assert` mark the start of each part of the test, in this order.
-9. The test name says the behaviour in the words of the domain. Example: "a consume above the stock keeps the Grocy message as the row error". The name never says how the code works.
-10. The expected value is a known literal, a value that the arrange section declares, or a worked example from a spec. The test never computes the expected value the way the code does.
-11. The spec file sits next to the module that owns the public interface. A module that an interface reaches gets no spec file of its own.
-12. Production code exports nothing only for a test. If no test can reach a path through a public interface, the agent reports the path. The agent does not add an export.
+5. Each fake answer has the type of the API that it replaces. A fake Grocy answer has a type from the generated Grocy types. A fake Next API answer has a type from the generated Next API file. The type check then finds a fake answer that differs from the real API.
+6. Each test is independent of every other test. Each test gets a new database, new fake answers, and a new store. A test never depends on the data or the order of another test.
+7. A fake answers, and the test checks the result through the public interface. One exception applies: a command to an external system. A command is a request that changes data in that system, for example a consume in Grocy. For a command, the test can check the method, the URL, and the body of the request that the code sent. For a request that only reads data, the test never checks the request.
+8. The test never checks a call count, a call order, a render count, object identity, a private field, or the database directly.
+9. The comments `// Arrange`, `// Act`, and `// Assert` mark the start of each part of the test, in this order.
+10. The test name says the behaviour in the words of the domain. Example: "a consume above the stock keeps the Grocy message as the row error". The name never says how the code works.
+11. The expected value is a known literal, a value that the arrange section declares, or a worked example from a spec. The test never computes the expected value the way the code does.
+12. The spec file sits next to the module that owns the public interface. A module that an interface reaches gets no spec file of its own.
+13. Production code exports nothing only for a test. If no test can reach a path through a public interface, the agent reports the path. The agent does not add an export.
+
+## The rules for a storage test
+
+A storage test obeys every rule for an integration test. It also obeys these rules:
+
+1. A behaviour gets a storage test only if the database engine decides the result. These are the cases:
+   - Sort order, and the place of NULL values in a sort.
+   - Text match, upper and lower case, and accents.
+   - Values that must come back unchanged: dates, times, time zones, decimals, booleans, and NULL.
+   - Unique constraints and foreign keys.
+   - Transactions, where a failure must undo every write.
+   - Migrations, which must run on an empty database.
+2. A behaviour where the code decides the result gets no storage test. Example: the sum of the amounts when a repeat scan merges into a row.
+3. When a developer adds a query that sorts, filters, or matches text, the developer adds a storage test for it.
 
 ## The check of the old setup
 
@@ -37,9 +57,9 @@ Each part of the old test setup gets a check against these rules before it stays
 
 ## The steps
 
-### Step 1: undo the Imposter setup for the unit tests
+### Step 1: undo the Imposter setup for the integration tests
 
-Commit 91530b2 moved the Imposter start to `tools/mocks`, so that each unit test project could start the mocks. The unit tests do not use Imposter, so this step removes that work:
+Commit 91530b2 moved the Imposter start to `tools/mocks`, so that each test project could start the mocks. The integration tests do not use Imposter, so this step removes that work:
 
 1. Delete `tools/mocks/src/start-mocks.ts` and `tools/mocks/src/imposter-options.ts`.
 2. Delete `apps/api/vitest.global-setup.mts`. Remove the global setup and the mock URLs from `apps/api/vitest.config.mts`.
@@ -53,7 +73,24 @@ Commit 91530b2 moved the Imposter start to `tools/mocks`, so that each unit test
 1. Correct ADR 0015 to match this plan. It has no "amended" or "superseded" note.
 2. Correct the "Testing Decisions" sections of specs 88, 89, and 140 on GitHub to match this plan.
 
-### Step 3: the library exemplar
+### Step 3: the Grocy types
+
+The fake Grocy answers need types from the Grocy OpenAPI spec.
+
+1. The package: `openapi-typescript`, at its latest stable version that the release age rule of the repo allows. It writes TypeScript types from an OpenAPI spec.
+2. The source is the completed Grocy spec, `tools/mocks/grocy/grocy-openapi.json`. The script `tools/mocks/src/complete-grocy-spec.mjs` writes it. The script adds the five schemas that the copy in `docs/reference/grocy-openapi.json` does not hold. Git does not track the completed spec.
+3. The types go in a new library, `libs/shared/grocy-api`. Its Nx name is `shared-grocy-api`, and its tags are `scope:shared` and `type:util`. The generated file is `src/grocy-api.ts`, and `src/index.ts` exports only its types. Git tracks the generated file, as it tracks `apps/web/src/app/api/next-api.ts`.
+4. The library has a `generate-types` target. The target runs the script that completes the spec, then runs `openapi-typescript` on the completed spec.
+5. The projects that fake Grocy import the types with `import type`, as a dev dependency. These are the products library, the review queue library, and the API app.
+6. The type check fails when a fake answer differs from the spec.
+
+The reasons for this location:
+
+- Two libraries and the API app fake Grocy. One library under `libs/shared` lets all three import the types, and the module boundary rule allows it, because the `scope:inventory` and `scope:api` projects can depend on `scope:shared`.
+- The products library cannot hold the types. The review queue library would then import them from the products `index.ts`, and the products library would export something only for a test. The rule about exports forbids that.
+- `tools/mocks` cannot hold the types. It is the Imposter project for the end-to-end tests, and this plan removes its package exports.
+
+### Step 4: the library exemplar
 
 The file is `libs/inventory/products/src/lib/products.module.spec.ts`. It tests the product list route, `GET /products`.
 
@@ -67,7 +104,7 @@ The setup:
 The tests:
 
 1. **"lists every active product of the household".**
-   - Arrange: an MSW handler for `GET http://grocy.test/api/objects/products` answers two product rows. Each row is a full Grocy product row, as `docs/reference/grocy-openapi.json` defines it. The two products are "Coca-Cola Original 330 ml" with id 1, and "Philadelphia Original 150 g" with id 2.
+   - Arrange: an MSW handler for `GET http://grocy.test/api/objects/products` answers two product rows. Each row is a full Grocy product row, with the type from the generated Grocy types. The two products are "Coca-Cola Original 330 ml" with id 1, and "Philadelphia Original 150 g" with id 2.
    - Act: the test sends `GET /products` to the app.
    - Assert: the status is 200. The body is `{ items: [...] }` with the id, the name, and the description of the two products, as literals.
 2. **"refuses a query field with the validation problem".**
@@ -77,16 +114,16 @@ The tests:
 
 The proof: for each test, I break the behaviour in the production code, I see the test fail, and I restore the code. The maintainer reviews the exemplar until the maintainer approves it.
 
-### Step 4: the web exemplar
+### Step 5: the web exemplar
 
 The file is `apps/web/src/app/stock/products-page.spec.tsx`. It tests the product list page at the route `/stock`.
 
 The setup:
 
-1. The packages: `@testing-library/react` and `@testing-library/dom`, each at its latest stable version that the release age rule of the repo allows. `msw` is already there from step 3. `@testing-library/user-event` comes with the first test that has a user action.
+1. The packages: `@testing-library/react` and `@testing-library/dom`, each at its latest stable version that the release age rule of the repo allows. `msw` is already there from the library exemplar. `@testing-library/user-event` comes with the first test that has a user action.
 2. The spec file creates one MSW server with `setupServer()` from `msw/node`, with `onUnhandledRequest: 'error'`. It resets the handlers after each test.
 3. Each test renders `App` inside `MemoryRouter` at `/stock` and inside a Redux `Provider` with a new store. The store module now exports one shared store. A new store for each test needs a store factory in `apps/web/src/app/store.ts`. That is a production code change, so I bring it to the maintainer first.
-4. Each MSW handler answers with the types of the generated API file, `apps/web/src/app/api/next-api.ts`. The type check then finds a fake answer that differs from the API.
+4. Each MSW handler answers with the types of the generated API file, `apps/web/src/app/api/next-api.ts`.
 
 The test:
 
@@ -95,9 +132,39 @@ The test:
    - Act: the test renders the page at `/stock`.
    - Assert: the screen shows "2 products" and the names of the two products.
 
-The proof and the review are the same as in step 3.
+The proof and the review are the same as for the library exemplar.
 
-### Step 5: the end-to-end exemplar
+### Step 6: the storage exemplar
+
+The review queue library is the only library that uses the database. It stores the pending scans. The file is `libs/inventory/review-queue/src/lib/pending-scans.storage.spec.ts`.
+
+The setup:
+
+1. The setup is the same as for the library exemplar. The test module also imports the storage module of the app.
+2. With no `DB_ENGINE` value, the test uses SQLite in memory.
+3. With `DB_ENGINE=postgres`, the test uses the PostgreSQL that the variables name. Each test gets an empty database.
+
+The tests:
+
+1. **"the startup check passes on an empty database".**
+   - Arrange: an empty database.
+   - Act: the test sends `GET /health/startup` to the app.
+   - Assert: the status is 200. This proves that every migration ran on the engine.
+2. **"a repeat scan adds its amount to the newest matching row".**
+   - A repeat scan merges into a matching row, so `POST /pending-scans` alone cannot make two matching rows. The update route can, because `code` is a writable field.
+   - Arrange: MSW handlers answer the Grocy lookups for two codes, A and B. At 09:00 on the fake clock, the test sends a Purchase scan of code A with amount 1. At 09:05, it sends a Purchase scan of code B with amount 2. The two codes differ, so the two scans do not merge. Then the test sends `PATCH /pending-scans/{id}` that sets the code of the second row to A. Now two Purchase rows hold code A. The scan time of a row does not change on an update, so the second row is the newest.
+   - Act: at 09:10, the test sends a Purchase scan of code A with amount 1.
+   - Assert: `GET /pending-scans` shows the second row with amount 3 and the first row with amount 1.
+
+The CI job:
+
+1. Tell the maintainer to add one CI job. The job starts PostgreSQL as a service container, with the latest stable PostgreSQL image. A service container is a container that the CI system starts next to the job.
+2. The job sets `DB_ENGINE=postgres` and the connection variables. It runs only the files that end in `.storage.spec.ts`.
+3. The maintainer changes the workflow file.
+
+The proof and the review are the same as for the library exemplar. The proof also runs on PostgreSQL.
+
+### Step 7: the end-to-end exemplar
 
 The file is `apps/web-e2e/src/consume-transfer.spec.ts`. The test is **"a typed code makes one Consume row"**:
 
@@ -105,32 +172,41 @@ The file is `apps/web-e2e/src/consume-transfer.spec.ts`. The test is **"a typed 
 - Act: type 5449000000996 in the typed code field.
 - Assert: one Consume row shows, with the fork and knife icon and "Opens a new pack".
 
-The test checks only the screen. The proof and the review are the same as in step 3.
+The test checks only the screen. The proof and the review are the same as for the library exemplar.
 
-### Step 6: the agents
+### Step 8: the agents
 
-After the maintainer approves the three exemplars, agents write the other tests. Each agent works on one area, in its own git worktree, on its own branch. Each agent gets the rules of this plan, the three exemplars, and its area. An agent does not change production code. If a path needs a change, the agent stops and reports it.
+After the maintainer approves the four exemplars, agents write the other tests. Each agent works on one area, in its own git worktree, on its own branch. Each agent gets the rules of this plan, the four exemplars, and its area. An agent does not change production code. If a path needs a change, the agent stops and reports it.
 
-### Step 7: the review
+### Step 9: the mutation testing
 
-A separate review agent reads each area. It checks every test against the rules of this plan. It asks: "Will a technical lead approve this test, or ask for a change?" A test that fails the review goes back to its author. For a sample of tests in each area, the reviewer breaks the behaviour, sees the test fail, and restores the code.
+Mutation testing makes small changes to the production code, one at a time. Each changed copy is a "mutant". The tests then run against each mutant. If no test fails, the mutant "survives", and the tests do not cover that behaviour. This replaces the manual check where a person breaks the code by hand.
 
-### Step 8: the coverage
+1. The packages: `@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, each at its latest stable version that the release age rule of the repo allows. StrykerJS is the mutation testing tool for JavaScript and TypeScript.
+2. StrykerJS runs on every library. It runs on the API app and the web app if the run time is acceptable. I report the run time to the maintainer.
+3. StrykerJS runs on demand, not on every CI run, because it is slow.
 
-1. I run the branch coverage report for each project.
-2. For each branch that no test reaches, I find the reason.
+### Step 10: the review
+
+A separate review agent reads each area. It checks every test against the rules of this plan. It asks: "Will a technical lead approve this test, or ask for a change?" The reviewer also runs StrykerJS on the area and reads each mutant that survives. A test that fails the review goes back to its author.
+
+### Step 11: the coverage
+
+1. I run the branch coverage report and the StrykerJS report for each project.
+2. For each branch that no test reaches, and for each mutant that survives, I find the reason.
 3. If the branch is dead code, I report it, and the maintainer decides if it goes.
-4. If only a real browser or a real device reaches the branch, I check that an end-to-end test or a QA case covers it.
-5. Otherwise an agent adds a test through the public interface.
-6. CI enforces a minimum for each project at the measured value. The minimum can go up and never goes down.
+4. If the mutant does not change a behaviour that a caller can see, I report it. One example is a change to a log message.
+5. If only a real browser or a real device reaches the branch, I check that an end-to-end test or a QA case covers it.
+6. Otherwise an agent adds a test through the public interface.
+7. CI enforces a minimum branch coverage for each project at the measured value. The minimum can go up and never goes down.
 
-### Step 9: the merge
+### Step 12: the merge
 
 I merge the branches of the agents into the working branch, one at a time. The lint, the type check, knip, and all tests must pass after each merge. Then the maintainer reviews the result.
 
-### Step 10: the old unit spec files
+### Step 13: the old spec files
 
-`code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts` test internal modules directly. Each one goes when the interface tests cover its paths.
+`code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts` test internal modules directly. Each one goes when the integration tests cover its paths.
 
 ## What this plan does not do
 
