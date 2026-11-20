@@ -85,8 +85,7 @@ The maintainer accepted these decisions. ADR 0015 records them.
 1. Remove the exports, files, and packages that knip reports as unused.
 2. Correct the comments in the Vitest configs and `docs/development.md` to match ADR 0015.
 3. Move the Imposter start file from `apps/api` to `tools/mocks`.
-4. Add MSW and `@testing-library/user-event` at their latest stable versions.
-5. Make sure that the lint, the type check, and knip pass.
+4. Make sure that the lint, the type check, and knip pass.
 
 ADR 0015 and the three specs are already corrected.
 
@@ -95,7 +94,7 @@ ADR 0015 and the three specs are already corrected.
 The exemplars are the first tests. The agents copy their form. You and I refine them until they are perfect.
 
 1. **A library exemplar:** the product list route of `libs/inventory/products`. It is simple. It shows the Nest test app, the Imposter start, the HTTP call, and the arrange, act, assert form.
-2. **A web exemplar:** the product list page in `apps/web`. It is simple. It shows the render with the real store and router, the fake Next API, a user action, and the check of the screen.
+2. **A web exemplar:** the product list page in `apps/web`. It is simple. It shows the render with the real store and router, the fake Next API, a user action, and the check of the screen. It adds MSW, `@testing-library/react`, and `@testing-library/user-event` at their latest stable versions. Knip refuses a package that no file uses, so the packages come with the first test that uses them.
 
 I write each exemplar, and you review it. I change it until you approve it. Then I write a short brief for the agents. The brief points at the exemplars and repeats the rules of this plan.
 

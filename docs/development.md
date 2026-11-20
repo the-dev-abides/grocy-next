@@ -7,9 +7,10 @@ Node version. Docker with the Compose plugin runs the developer stack.
 ## The Imposter CLI
 
 Imposter is the one stand-in for Grocy and Open Food Facts in the tests, as
-ADR 0015 decided. The API tests and the end-to-end tests start the two mocks
-under `tools/mocks` through the Imposter CLI, so the CLI must be on the
-`PATH`. The project files under `tools/mocks` pin the CLI version 1.13.0 and
+ADR 0015 decided. Each test project and the end-to-end tests start the two
+mocks under `tools/mocks` through the Imposter CLI, so the CLI must be on the
+`PATH`. The Vitest global setup of a test project calls
+`tools/mocks/src/start-mocks.ts` with two ports of its own. The project files under `tools/mocks` pin the CLI version 1.13.0 and
 the native engine version 5.21.3. The CLI downloads the engine into
 `~/.imposter` on the first start. To install the CLI on Linux, run these
 commands:
@@ -37,7 +38,7 @@ household.
 | `docker compose -f compose.dev.yaml --profile grocy --profile mealie --profile postgres down --volumes` | Stops the bundled instances and removes their data. The next start has fresh data.                                                                                                                                                                                                                                                                                                                                                 |
 | `pnpm nx serve api`                                                                                     | Builds the API and runs it on port 3000. A change restarts it. The OpenAPI document is at `/api/v2/openapi.json`.                                                                                                                                                                                                                                                                                                                  |
 | `pnpm nx serve web`                                                                                     | Runs the web app on port 4200 with instant reload. It forwards `/api` to port 3000. The product list page shows the demo products of Grocy.                                                                                                                                                                                                                                                                                        |
-| `pnpm nx run-many -t test`                                                                              | Runs the unit tests of every project. The API tests start the two Imposter mocks and stop them after the run.                                                                                                                                                                                                                                                                                                                      |
+| `pnpm nx run-many -t test`                                                                              | Runs the tests of every project. Each test project that needs Grocy starts the two Imposter mocks and stops them after the run.                                                                                                                                                                                                                                                                                                    |
 | `pnpm exec playwright install --with-deps chromium`                                                     | Installs Chromium and its system packages for Playwright. `pnpm exec playwright install firefox webkit` adds the two other browsers.                                                                                                                                                                                                                                                                                               |
 | `pnpm nx e2e web-e2e`                                                                                   | Runs the end-to-end tests on Chromium, Firefox, and WebKit. Playwright starts the four processes of the test environment and stops them after the run. See the section below.                                                                                                                                                                                                                                                      |
 | `pnpm nx e2e web-e2e -- --project=chromium`                                                             | Runs the end-to-end tests on Chromium only, as CI does.                                                                                                                                                                                                                                                                                                                                                                            |
@@ -111,8 +112,9 @@ and run the tests again.
 | The API on a SQLite file in a temporary folder | 13000 |
 | The web dev server                             | 14200 |
 
-The API tests start the two mocks on ports 18082 and 18083, so the API tests
-and the end-to-end tests can run at one time. The mocks hold no state. A
+The API tests start the two mocks on ports 18082 and 18083. Each other test
+project uses two ports of its own, so the test projects and the end-to-end
+tests can run at one time. The mocks hold no state. A
 booking in the Grocy mock returns a fixed stock log row and changes nothing.
 
 All browsers run against the one API. A spec file owns its notes and its

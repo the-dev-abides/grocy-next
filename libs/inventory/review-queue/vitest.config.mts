@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
-// The unit tests of the pure rules of the review queue. The HTTP boundary
-// tests of the operations live in the API app.
+// The tests of the review queue library. Each test calls the public interface
+// of the library, as ADR 0015 decided.
 export default defineConfig(() => {
   return {
     cacheDir: '../../../node_modules/.vite/libs/inventory/review-queue',

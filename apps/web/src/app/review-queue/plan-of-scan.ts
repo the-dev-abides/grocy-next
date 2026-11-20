@@ -8,7 +8,7 @@ import { entriesAfter, planOn, round } from './stock-plan';
 type QueueRow = PlanRow & Pick<PendingScan, 'productId' | 'scannedAt'>;
 
 // One row of the chain with the product read of its product.
-export interface ChainRow {
+interface ChainRow {
   product: PlanProduct;
   row: PlanRow;
 }
@@ -74,10 +74,7 @@ function keepParts(
 // of a parent product also shares the stock entries of its sub-products. A row
 // with an error did not book, so it changes no stock. The unit is the name of
 // the stock unit.
-export function plansOf(
-  rows: readonly ChainRow[],
-  unit: string,
-): Map<number, Plan> {
+function plansOf(rows: readonly ChainRow[], unit: string): Map<number, Plan> {
   const plans = new Map<number, Plan>();
   const stock: Stock = new Map();
   for (const { product, row } of rows) {

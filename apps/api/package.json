@@ -68,7 +68,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.4.0",
-    "@nestjs/testing": "^12.3.2"
+    "@grocy-next/mocks": "workspace:*",
+    "@modelcontextprotocol/client": "^2.4.0"
   }
 }

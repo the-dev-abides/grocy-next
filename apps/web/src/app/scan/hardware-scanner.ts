@@ -1,6 +1,6 @@
 // The collected text is discarded when no key arrives for this many
 // milliseconds.
-export const DISCARD_MS = 1000;
+const DISCARD_MS = 1000;
 
 // The group separator character of a GS1 code. A hardware scanner sends it as
 // Ctrl plus `]`.

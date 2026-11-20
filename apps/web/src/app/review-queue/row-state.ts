@@ -34,8 +34,3 @@ export function stateOf(
   }
   return 'ready';
 }
-
-// The accept is open for a ready row, and again for a failed row.
-export function canAccept(state: RowState): boolean {
-  return state === 'ready' || state === 'failed';
-}

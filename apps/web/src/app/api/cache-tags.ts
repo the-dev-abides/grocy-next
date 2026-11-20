@@ -11,7 +11,7 @@ type StockTag =
 // shows. The read of a parent product also shows the stock entries of its
 // sub-products. Thus a booking of a sub-product marks the read of the parent as
 // old.
-export function productTagsOf(product: Product): StockTag[] {
+function productTagsOf(product: Product): StockTag[] {
   return [
     { id: product.id, type: 'Product' },
     ...[...product.stockEntries, ...product.subProductStockEntries].map(
@@ -24,7 +24,7 @@ export function productTagsOf(product: Product): StockTag[] {
 // entry that the booking changed. A Consume of a parent product books the
 // stock entries of its sub-products, so the reads of the sub-products are
 // marked as old too.
-export function bookingTagsOf(booking: Booking): StockTag[] {
+function bookingTagsOf(booking: Booking): StockTag[] {
   const entryIds = booking.bookings
     .map((row) => row.stockEntryId)
     .filter((id) => id !== null);

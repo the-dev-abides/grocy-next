@@ -1,7 +1,7 @@
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
-import { GROCY_MOCK_URL, OPEN_FACTS_MOCK_URL } from './vitest.global-setup.mts';
+import { MOCK_URLS } from './vitest.global-setup.mts';
 
 export default defineConfig(() => {
   return {
@@ -29,8 +29,8 @@ export default defineConfig(() => {
       env: {
         DB_FILE: ':memory:',
         GROCY_API_KEY: 'test',
-        GROCY_URL: GROCY_MOCK_URL,
-        OPEN_FACTS_URL: OPEN_FACTS_MOCK_URL,
+        GROCY_URL: MOCK_URLS.grocy,
+        OPEN_FACTS_URL: MOCK_URLS.openFacts,
       },
       environment: 'node',
       globals: true,

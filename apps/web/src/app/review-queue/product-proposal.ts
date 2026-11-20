@@ -53,7 +53,7 @@ const STOCK_UNIT_NAMES: Readonly<
   ],
 };
 
-export interface StockUnitProposal {
+interface StockUnitProposal {
   amount: number;
   unitId: number;
 }
@@ -135,7 +135,7 @@ function nameProposal(
 // conversion to a unit that matches the net quantity unit. The proposal
 // converts the net quantity to that unit. No match, no net quantity, or a unit
 // outside g and ml gives no proposal.
-export function proposeStockUnit(
+function proposeStockUnit(
   netQuantity: null | number,
   netQuantityUnit: null | string,
   units: readonly Named[] | undefined,

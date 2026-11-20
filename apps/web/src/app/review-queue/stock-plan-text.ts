@@ -95,7 +95,7 @@ export function missingText(plan: null | Plan): null | string {
 
 // The words of one stock entry in the stock entry select, as the Grocy
 // consume form and transfer form write them.
-export function stockEntryText(entry: StockEntry): string {
+function stockEntryText(entry: StockEntry): string {
   const due = entry.dueDate ?? 'none';
   const bought = entry.purchasedDate ?? 'none';
   const open = entry.open ? 'Opened' : 'Not opened';

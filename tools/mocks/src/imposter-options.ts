@@ -1,17 +1,17 @@
 import { accessSync, constants, statSync } from 'node:fs';
 import path from 'node:path';
 
-// The Vitest global setup reads this variable. `PATH` holds the folders that
-// the shell searches for a command. The Imposter CLI binary `imposter` is in
-// one of them. The development documentation names how to install it. This
-// file is the one place in the API tests that reads the variable.
+// The mock start reads this variable. `PATH` holds the folders that the shell
+// searches for a command. The Imposter CLI binary `imposter` is in one of
+// them. The development documentation names how to install it. This file is
+// the one place in the tests that reads the variable.
 const PATH = 'PATH';
 const IMPOSTER_CLI = 'imposter';
 
 export type EnvironmentVariables = Record<string, string | undefined>;
 
 // This function returns the full path of the Imposter CLI binary, so the
-// global setup starts it by its full path. It throws when no folder of the
+// mock start starts it by its full path. It throws when no folder of the
 // search path holds the binary, so the test run stops with a clear message.
 export function findImposterCli(
   variables: EnvironmentVariables = process.env,
