@@ -84,8 +84,9 @@ Commit 91530b2 moved the Imposter start to `tools/mocks`, so that each test proj
 
 ### Step 2: correct the documents
 
-1. Correct ADR 0015 to match this plan. It has no "amended" or "superseded" note.
+1. Done: ADR 0015, ADR 0008, ADR 0016, `AGENTS.md`, `tools/mocks/README.md`, and `libs/inventory/products/README.md` match this plan. ADR 0015 has no "amended" or "superseded" note.
 2. Correct the "Testing Decisions" sections of specs 88, 89, and 140 on GitHub to match this plan.
+3. `tools/mocks/README.md` still names the fixtures that only the API tests use, for example the lookup codes and the product with id 10. When the API tests no longer use Imposter, remove those lines and the fixtures that no end-to-end test uses.
 
 ### Step 3: the Grocy types
 
@@ -188,11 +189,19 @@ The file is `apps/web-e2e/src/consume-transfer.spec.ts`. The test is **"a typed 
 
 The test checks only the screen. The proof and the review are the same as for the library exemplar.
 
-### Step 8: the agents
+### Step 8: the check of the documents against the exemplars
+
+ADR 0015 and the other documents of the step that corrects the documents describe the setup before any code uses it. The four exemplars are the first code that uses it.
+
+1. After the maintainer approves the four exemplars, I compare ADR 0015, `AGENTS.md`, `docs/development.md`, and `tools/mocks/README.md` with the exemplars.
+2. If a document differs from an exemplar, I tell the maintainer. The maintainer decides if the document or the exemplar changes.
+3. I correct the documents before an agent starts, because the agents get their rules from this plan and from ADR 0015.
+
+### Step 9: the agents
 
 After the maintainer approves the four exemplars, agents write the other tests. Each agent works on one area, in its own git worktree, on its own branch. Each agent gets the rules of this plan, the four exemplars, and its area. An agent does not change production code. If a path needs a change, the agent stops and reports it. If the agent finds a bug, it obeys the section "The tests for a bug".
 
-### Step 9: the mutation testing
+### Step 10: the mutation testing
 
 Mutation testing makes small changes to the production code, one at a time. Each changed copy is a "mutant". The tests then run against each mutant. If no test fails, the mutant "survives", and the tests do not cover that behaviour. This replaces the manual check where a person breaks the code by hand.
 
@@ -200,11 +209,11 @@ Mutation testing makes small changes to the production code, one at a time. Each
 2. StrykerJS runs on every library. It runs on the API app and the web app if the run time is acceptable. I report the run time to the maintainer.
 3. StrykerJS runs on demand, not on every CI run, because it is slow.
 
-### Step 10: the review
+### Step 11: the review
 
 A separate review agent reads each area. It checks every test against the rules of this plan. It asks: "Will a technical lead approve this test, or ask for a change?" The reviewer also runs StrykerJS on the area and reads each mutant that survives. A test that fails the review goes back to its author.
 
-### Step 11: the coverage
+### Step 12: the coverage
 
 1. I run the branch coverage report and the StrykerJS report for each project.
 2. For each branch that no test reaches, and for each mutant that survives, I find the reason.
@@ -214,11 +223,11 @@ A separate review agent reads each area. It checks every test against the rules 
 6. Otherwise an agent adds a test through the public interface.
 7. CI enforces a minimum branch coverage for each project at the measured value. The minimum can go up and never goes down.
 
-### Step 12: the merge
+### Step 13: the merge
 
 I merge the branches of the agents into the working branch, one at a time. The lint, the type check, knip, and all tests must pass after each merge. A test with `test.fails` passes while its bug exists. Then the maintainer reviews the result.
 
-### Step 13: the old spec files
+### Step 14: the old spec files
 
 `code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts` test internal modules directly. Each one goes when the integration tests cover its paths.
 
