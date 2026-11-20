@@ -2,6 +2,8 @@
 
 ## The goal
 
+LLM agents write most of the tests in this repo. Their main failure is a test that checks the implementation instead of the behaviour. The rules, the exemplars, the review agent, and the mutation testing in this plan exist to stop that failure.
+
 The tests prove that the app behaves correctly. A developer can rewrite the internals of a module, and the tests stay the same. The tests cover every logic path, and they reach each path through a public interface.
 
 This plan writes the tests that the team should have written from the start. It does not do red, green, refactor now, because the code exists. Each test still has the form that lets a developer use that loop in the future.
