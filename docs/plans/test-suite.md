@@ -10,7 +10,7 @@ This plan writes the tests that the team should have written from the start. It 
 
 The names of the kinds of test are not the same across the industry. This section defines the names that this repo uses.
 
-- **Integration tests.** In this repo, an integration test runs the real modules of one app or library together, in one process, and fakes only the external systems. Kent C. Dodds uses the name "integration test" for this kind of test. Martin Fowler calls the same kind of test a "sociable unit test". We use the name "integration test". This repo has no tests that test one module alone.
+- **Integration tests.** In this repo, an integration test runs the real modules of one app or library together, in one process, and fakes only the external systems. Kent C. Dodds uses the name "integration test" for this kind of test. Martin Fowler calls the same kind of test a "sociable unit test". We use the name "integration test". This repo has no tests that test one module alone. An agent does not propose an exception to this rule.
   - Every test in a library, in the API app, and in the web app is an integration test.
   - An integration test starts no other process, needs no installed tool, and opens no network port. The storage tests are the one exception, and only in CI.
 - **Storage tests.** A storage test is an integration test where the database engine decides the result. Its file name ends in `.storage.spec.ts`. On a developer machine, it runs with the other integration tests on SQLite in memory. In CI, a separate job runs it a second time on a real PostgreSQL. The app supports both engines in production. An ORM (object-relational mapper, a library that turns code objects into database rows) hides the SQL syntax of each engine, but not how each engine behaves. For example, the two engines put NULL values in a different place in a sort.
@@ -36,6 +36,18 @@ The names of the kinds of test are not the same across the industry. This sectio
 11. The expected value is a known literal, a value that the arrange section declares, or a worked example from a spec. The test never computes the expected value the way the code does.
 12. The spec file sits next to the module that owns the public interface. A module that an interface reaches gets no spec file of its own.
 13. Production code exports nothing only for a test. If no test can reach a path through a public interface, the agent reports the path. The agent does not add an export.
+14. The test checks the correct behaviour, not the behaviour of the current code. The section "The tests for a bug" tells how.
+
+## The tests for a bug
+
+The tests come after the code, so a test that copies the current code can lock in a bug. These rules prevent that:
+
+1. The agent takes each expected behaviour from `docs/requirements` or from a spec on GitHub. The agent never takes it from the current code.
+2. If the source does not say what is correct, the agent stops and asks the maintainer. The agent does not guess.
+3. If the code does not do the correct behaviour, the test still checks the correct behaviour. The agent reports the bug. I open a GitHub issue for it.
+4. The agent marks that test with `test.fails` from Vitest, and puts the issue link in a comment above it. `test.fails` passes while the test fails. CI then stays green while the bug exists.
+5. When a developer fixes the bug, the test passes, so `test.fails` fails. The developer then removes the marker and closes the issue.
+6. A test with `test.fails` has no proof step, because it fails from the start. The issue and the review of the maintainer replace the proof.
 
 ## The rules for a storage test
 
@@ -176,7 +188,7 @@ The test checks only the screen. The proof and the review are the same as for th
 
 ### Step 8: the agents
 
-After the maintainer approves the four exemplars, agents write the other tests. Each agent works on one area, in its own git worktree, on its own branch. Each agent gets the rules of this plan, the four exemplars, and its area. An agent does not change production code. If a path needs a change, the agent stops and reports it.
+After the maintainer approves the four exemplars, agents write the other tests. Each agent works on one area, in its own git worktree, on its own branch. Each agent gets the rules of this plan, the four exemplars, and its area. An agent does not change production code. If a path needs a change, the agent stops and reports it. If the agent finds a bug, it obeys the section "The tests for a bug".
 
 ### Step 9: the mutation testing
 
@@ -202,7 +214,7 @@ A separate review agent reads each area. It checks every test against the rules 
 
 ### Step 12: the merge
 
-I merge the branches of the agents into the working branch, one at a time. The lint, the type check, knip, and all tests must pass after each merge. Then the maintainer reviews the result.
+I merge the branches of the agents into the working branch, one at a time. The lint, the type check, knip, and all tests must pass after each merge. A test with `test.fails` passes while its bug exists. Then the maintainer reviews the result.
 
 ### Step 13: the old spec files
 
