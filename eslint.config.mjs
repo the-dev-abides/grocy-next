@@ -76,7 +76,11 @@ const AXIOS_CALLER_FILES = ['**/grocy/grocy-client.ts', '**/lookup/**'];
 
 // The Grocy API shapes and the Claude Code hook protocol. Their fields are
 // snake_case.
-const SNAKE_CASE_SHAPE_FILES = ['**/grocy/**', 'tools/checks/**'];
+const SNAKE_CASE_SHAPE_FILES = [
+  '**/grocy/**',
+  'tools/checks/**',
+  ...TEST_FILES,
+];
 
 const LIBRARY_TYPES = [
   'type:feature',
