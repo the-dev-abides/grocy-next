@@ -20,7 +20,7 @@ The names of the kinds of test are not the same across the industry. This sectio
 
 ## The rules for every integration test
 
-1. The test calls only a public interface. For a library, the public interface is what `src/index.ts` exports, and the HTTP routes of the controllers that its Nest module registers. For the web app, the public interface is a page, as the user sees it.
+1. The test calls only a public interface. For a library, the public interface is what `src/index.ts` exports, and the HTTP routes of the controllers that its Nest module registers. For the web app, the public interface is a page, as the user sees it. The routes and the shell are a second public interface, with a spec file of their own.
 2. The test checks only what the caller sees. For a route, that is the status and the body. For a page, that is the text and the controls on the screen.
 3. The test fakes only an external system:
    - Grocy and Open Food Facts: MSW answers the HTTP calls inside the test process.
@@ -39,6 +39,7 @@ The names of the kinds of test are not the same across the industry. This sectio
 12. The spec file sits next to the module that owns the public interface. A module that an interface reaches gets no spec file of its own.
 13. Production code exports nothing only for a test. If no test can reach a path through a public interface, the agent reports the path. The agent does not add an export.
 14. The test checks the correct behaviour, not the behaviour of the current code. The section "The tests for a bug" tells how.
+15. Each fake answer in the arrange section serves a check in the assert section. If no check needs a fake answer, the test does not declare it.
 
 ## The tests for a bug
 
@@ -131,23 +132,25 @@ The proof: for each test, I break the behaviour in the production code, I see th
 
 ### Step 5: the web exemplar
 
-The file is `apps/web/src/app/stock/products-page.spec.tsx`. It tests the product list page at the route `/stock`.
+The file is `apps/web/src/app/stock/products-page.spec.tsx`. It tests the product list page.
 
 The setup:
 
 1. The packages: `@testing-library/react` and `@testing-library/dom`, each at its latest stable version that the release age rule of the repo allows. `msw` is already there from the library exemplar. `@testing-library/user-event` comes with the first test that has a user action.
 2. The spec file creates one MSW server with `setupServer()` from `msw/node`, with `onUnhandledRequest: 'error'`. It resets the handlers after each test.
-3. Each test renders `App` inside `MemoryRouter` at `/stock` and inside a Redux `Provider` with a new store. The store module now exports one shared store. A new store for each test needs a store factory in `apps/web/src/app/store.ts`. That is a production code change, so I bring it to the maintainer first.
+3. Each test renders the page, `ProductsPage`, inside a Redux `Provider` with a new store. The page uses no router and no shell, so the test starts neither. A test of a page that uses the router also renders the page inside `MemoryRouter`. The store module now exports one shared store. A new store for each test needs a store factory in `apps/web/src/app/store.ts`. That is a production code change, so I bring it to the maintainer first.
 4. Each MSW handler answers with the types of the generated API file, `apps/web/src/app/api/next-api.ts`.
 
 The test:
 
 1. **"shows every product of the household".**
    - Arrange: an MSW handler for `GET /api/v2/products` answers `{ items: [...] }` with two products: "Coca-Cola Original 330 ml" and "Philadelphia Original 150 g".
-   - Act: the test renders the page at `/stock`.
+   - Act: the test renders the page.
    - Assert: the screen shows "2 products" and the names of the two products.
 
 The proof and the review are the same as for the library exemplar.
+
+The routes and the shell get one spec file of their own, `apps/web/src/app/app.spec.tsx`. Each test renders `App` inside `MemoryRouter` and inside a Redux `Provider` with a new store. The tests check that each path opens its page, that an unknown path opens the review queue, and that the sidebar badge shows the count of pending scans. A page test does not check these.
 
 ### Step 6: the storage exemplar
 

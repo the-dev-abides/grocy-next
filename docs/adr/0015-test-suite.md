@@ -50,6 +50,8 @@ This repo has no tests that test one module alone.
   APIs such as the camera. A test never fakes a module of the repo.
 - A test declares every fake answer that it needs in its arrange section. No
   test depends on a hidden fixture file.
+- Each fake answer in the arrange section serves a check in the assert
+  section. If no check needs a fake answer, the test does not declare it.
 - Each fake answer has the type of the API that it replaces. A fake Grocy
   answer has a type from the generated Grocy types. A fake Next API answer
   has a type from the generated Next API file.
@@ -118,11 +120,17 @@ starts it. No test in the API app tests the behaviour of a library.
 
 ### The web app
 
-The web app has no `index.ts`. Its public interface is the pages that the
-router opens. A page test renders the page with a new store and the real
-router. MSW answers the HTTP calls to the Next API inside the test process.
-The test acts as a user does, with `@testing-library/user-event`, and checks
-the screen.
+The web app has no `index.ts`. Its public interface is each page. A page test
+renders the page with a new store. A page that uses the router also gets the
+real router. A page test starts no shell, because the page does not use it.
+MSW answers the HTTP calls to the Next API inside the test process. The test
+acts as a user does, with `@testing-library/user-event`, and checks the
+screen.
+
+The routes and the shell are a second public interface. One spec file renders
+the whole app with the real router. It checks that each path opens its page,
+and it checks the shell, for example the count of pending scans in the
+sidebar.
 
 The page tests reach the rule modules of the web app, for example the stock
 plan, the row state, the queue filter, the bulk edit, the scan outcome, the
