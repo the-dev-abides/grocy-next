@@ -1,4 +1,3 @@
-import type { components } from '@grocy-next/shared-grocy-api';
 import type { INestApplication } from '@nestjs/common';
 import type { DispatchFunc } from 'light-my-request';
 
@@ -19,8 +18,8 @@ import { ProductsModule } from '../index.ts';
 class TestAppModule {}
 
 // The Grocy mock answers the Grocy calls inside the test process. It starts
-// with `onUnhandledRequest: 'error'`, so a Grocy call that no test declared
-// fails the test.
+// with `onUnhandledFrame: 'error'`, so a Grocy call that no test declared
+// gets a network error and never reaches the real network.
 const grocy = setupServer();
 
 describe('the product routes', () => {
@@ -41,9 +40,13 @@ describe('the product routes', () => {
   });
 
   // A new app for each test. The test sends each request to the Express
-  // handler of the app inside the process, with no port.
+  // handler of the app inside the process, with no port. With
+  // `abortOnError: false`, a start error fails the test with its message.
   async function startApp(): Promise<DispatchFunc> {
-    app = await NestFactory.create(TestAppModule, { logger: false });
+    app = await NestFactory.create(TestAppModule, {
+      abortOnError: false,
+      logger: false,
+    });
     await app.init();
     // The Express app is the request handler that `light-my-request` calls.
     // Nest types the instance as `any`.
@@ -52,31 +55,34 @@ describe('the product routes', () => {
 
   it('lists every active product of the household', async () => {
     // Arrange
-    // Each row has the type of the Grocy products endpoint, from the
-    // generated Grocy types. The type check finds a row that differs from the
-    // Grocy API.
-    const products: components['schemas']['Product'][] = [
+    // The rows are as Grocy sends them. Grocy sends `null` for an empty
+    // description. The third product is not active.
+    const products = [
       {
-        default_best_before_days: 0,
-        default_best_before_days_after_open: 0,
+        active: 1,
         description: 'Soft drink',
         id: 1,
-        min_stock_amount: 0,
         name: 'Coca-Cola Original 330 ml',
       },
       {
-        default_best_before_days: 0,
-        default_best_before_days_after_open: 0,
-        description: 'Cream cheese',
+        active: 1,
+        description: null,
         id: 2,
-        min_stock_amount: 0,
         name: 'Philadelphia Original 150 g',
       },
+      { active: 0, description: null, id: 3, name: 'Fanta Orange 330 ml' },
     ];
+    // The mock filters the rows as Grocy does for `query[]=active=1`.
     grocy.use(
-      http.get('http://grocy.test/api/objects/products', () =>
-        HttpResponse.json(products),
-      ),
+      http.get('http://grocy.test/api/objects/products', ({ request }) => {
+        const url = new URL(request.url);
+        const filters = url.searchParams.getAll('query[]');
+        return HttpResponse.json(
+          filters.includes('active=1')
+            ? products.filter((product) => product.active === 1)
+            : products,
+        );
+      }),
     );
     const express = await startApp();
 
@@ -88,11 +94,7 @@ describe('the product routes', () => {
     expect(response.json()).toStrictEqual({
       items: [
         { description: 'Soft drink', id: 1, name: 'Coca-Cola Original 330 ml' },
-        {
-          description: 'Cream cheese',
-          id: 2,
-          name: 'Philadelphia Original 150 g',
-        },
+        { description: null, id: 2, name: 'Philadelphia Original 150 g' },
       ],
     });
   });
