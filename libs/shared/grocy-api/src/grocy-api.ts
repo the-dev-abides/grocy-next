@@ -309,6 +309,10 @@ export interface paths {
               | components['schemas']['StockEntry']
               | components['schemas']['ProductBarcode']
               | components['schemas']['Userfield']
+              | components['schemas']['ShoppingLocation']
+              | components['schemas']['ProductGroup']
+              | components['schemas']['QuantityUnitConversion']
+              | components['schemas']['QuantityUnitConversionResolved']
             )[];
           };
         };
@@ -348,15 +352,154 @@ export interface paths {
       requestBody: {
         content: {
           'application/json':
-            | components['schemas']['Product']
-            | components['schemas']['Chore']
-            | components['schemas']['Battery']
-            | components['schemas']['Location']
-            | components['schemas']['QuantityUnit']
-            | components['schemas']['ShoppingListItem']
-            | components['schemas']['StockEntry']
-            | components['schemas']['ProductBarcode']
-            | components['schemas']['Userfield'];
+            | {
+                id?: number;
+                name?: string;
+                description?: string;
+                location_id?: number;
+                qu_id_purchase?: number;
+                qu_id_stock?: number;
+                enable_tare_weight_handling?: number;
+                not_check_stock_fulfillment_for_recipes?: number;
+                product_group_id?: number;
+                tare_weight?: number;
+                /** @default 0 */
+                min_stock_amount?: number;
+                /** @default 0 */
+                default_best_before_days?: number;
+                /** @default 0 */
+                default_best_before_days_after_open?: number;
+                picture_file_name?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                shopping_location_id?: number;
+                treat_opened_as_out_of_stock?: number;
+                auto_reprint_stock_label?: number;
+                no_own_stock?: number;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+                should_not_be_frozen?: number;
+                default_consume_location_id?: number;
+                move_on_open?: number;
+              }
+            | {
+                id?: number;
+                name?: string;
+                description?: string;
+                /** @enum {string} */
+                period_type?:
+                  'manually' | 'hourly' | 'daily' | 'weekly' | 'monthly';
+                period_config?: string;
+                period_days?: number;
+                track_date_only?: boolean;
+                rollover?: boolean;
+                /** @enum {string} */
+                assignment_type?:
+                  | 'no-assignment'
+                  | 'who-least-did-first'
+                  | 'random'
+                  | 'in-alphabetical-order';
+                assignment_config?: string;
+                next_execution_assigned_to_user_id?: number;
+                /** Format: date-time */
+                start_date?: string;
+                /** Format: date-time */
+                rescheduled_date?: string;
+                rescheduled_next_execution_assigned_to_user_id?: number;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                name?: string;
+                description?: string;
+                used_in?: string;
+                /** @default 0 */
+                charge_interval_days?: number;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                name?: string;
+                description?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                name?: string;
+                name_plural?: string;
+                description?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                plural_forms?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                shopping_list_id?: number;
+                product_id?: number;
+                note?: string;
+                /**
+                 * @description The manual entered amount
+                 * @default 0
+                 */
+                amount?: number;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                product_id?: number;
+                location_id?: number;
+                shopping_location_id?: number;
+                amount?: number;
+                /** Format: date */
+                best_before_date?: string;
+                /** Format: date */
+                purchased_date?: string;
+                /** @description A unique id which references this stock entry during its lifetime */
+                stock_id?: string;
+                price?: number;
+                open?: number;
+                /** Format: date */
+                opened_date?: string;
+                note?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+              }
+            | {
+                product_id?: number;
+                barcode?: string;
+                qu_id?: number;
+                shopping_location_id?: number;
+                amount?: number;
+                last_price?: number;
+                note?: string;
+              }
+            | {
+                entity?: string;
+                name?: string;
+                caption?: string;
+                type?: string;
+                show_as_column_in_tables?: boolean;
+                config?: string;
+                sort_number?: number;
+                input_required?: boolean;
+                default_value?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+              };
         };
       };
       responses: {
@@ -368,7 +511,7 @@ export interface paths {
           content: {
             'application/json': {
               /** @description The id of the created object */
-              created_object_id?: number;
+              created_object_id: string;
             };
           };
         };
@@ -466,15 +609,154 @@ export interface paths {
       requestBody: {
         content: {
           'application/json':
-            | components['schemas']['Product']
-            | components['schemas']['Chore']
-            | components['schemas']['Battery']
-            | components['schemas']['Location']
-            | components['schemas']['QuantityUnit']
-            | components['schemas']['ShoppingListItem']
-            | components['schemas']['StockEntry']
-            | components['schemas']['ProductBarcode']
-            | components['schemas']['Userfield'];
+            | {
+                id?: number;
+                name?: string;
+                description?: string;
+                location_id?: number;
+                qu_id_purchase?: number;
+                qu_id_stock?: number;
+                enable_tare_weight_handling?: number;
+                not_check_stock_fulfillment_for_recipes?: number;
+                product_group_id?: number;
+                tare_weight?: number;
+                /** @default 0 */
+                min_stock_amount?: number;
+                /** @default 0 */
+                default_best_before_days?: number;
+                /** @default 0 */
+                default_best_before_days_after_open?: number;
+                picture_file_name?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                shopping_location_id?: number;
+                treat_opened_as_out_of_stock?: number;
+                auto_reprint_stock_label?: number;
+                no_own_stock?: number;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+                should_not_be_frozen?: number;
+                default_consume_location_id?: number;
+                move_on_open?: number;
+              }
+            | {
+                id?: number;
+                name?: string;
+                description?: string;
+                /** @enum {string} */
+                period_type?:
+                  'manually' | 'hourly' | 'daily' | 'weekly' | 'monthly';
+                period_config?: string;
+                period_days?: number;
+                track_date_only?: boolean;
+                rollover?: boolean;
+                /** @enum {string} */
+                assignment_type?:
+                  | 'no-assignment'
+                  | 'who-least-did-first'
+                  | 'random'
+                  | 'in-alphabetical-order';
+                assignment_config?: string;
+                next_execution_assigned_to_user_id?: number;
+                /** Format: date-time */
+                start_date?: string;
+                /** Format: date-time */
+                rescheduled_date?: string;
+                rescheduled_next_execution_assigned_to_user_id?: number;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                name?: string;
+                description?: string;
+                used_in?: string;
+                /** @default 0 */
+                charge_interval_days?: number;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                name?: string;
+                description?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                name?: string;
+                name_plural?: string;
+                description?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                plural_forms?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                shopping_list_id?: number;
+                product_id?: number;
+                note?: string;
+                /**
+                 * @description The manual entered amount
+                 * @default 0
+                 */
+                amount?: number;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+                /** @description Key/value pairs of userfields */
+                userfields?: Record<string, never>;
+              }
+            | {
+                id?: number;
+                product_id?: number;
+                location_id?: number;
+                shopping_location_id?: number;
+                amount?: number;
+                /** Format: date */
+                best_before_date?: string;
+                /** Format: date */
+                purchased_date?: string;
+                /** @description A unique id which references this stock entry during its lifetime */
+                stock_id?: string;
+                price?: number;
+                open?: number;
+                /** Format: date */
+                opened_date?: string;
+                note?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+              }
+            | {
+                product_id?: number;
+                barcode?: string;
+                qu_id?: number;
+                shopping_location_id?: number;
+                amount?: number;
+                last_price?: number;
+                note?: string;
+              }
+            | {
+                entity?: string;
+                name?: string;
+                caption?: string;
+                type?: string;
+                show_as_column_in_tables?: boolean;
+                config?: string;
+                sort_number?: number;
+                input_required?: boolean;
+                default_value?: string;
+                /** Format: date-time */
+                row_created_timestamp?: string;
+              };
         };
       };
       responses: {
@@ -1131,7 +1413,13 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': Record<string, never>;
+            'application/json': {
+              stock_default_consume_amount: number | string | null;
+              stock_default_consume_amount_use_quick_consume_amount:
+                boolean | string | null;
+            } & {
+              [key: string]: unknown;
+            };
           };
         };
         /** @description The operation was not successful */
@@ -1647,7 +1935,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['StockEntry'][];
+            'application/json': components['schemas']['StockNextUseEntry'][];
           };
         };
         /** @description The operation was not successful (possible errors are: Not existing product) */
@@ -4425,34 +4713,47 @@ export interface components {
      *     }
      */
     Product: {
-      id?: number;
-      name?: string;
-      description?: string;
-      location_id?: number;
-      qu_id_purchase?: number;
-      qu_id_stock?: number;
-      enable_tare_weight_handling?: number;
-      not_check_stock_fulfillment_for_recipes?: number;
-      product_group_id?: number;
-      tare_weight?: number;
-      /** @default 0 */
-      min_stock_amount: number;
-      /** @default 0 */
+      active: number;
+      auto_reprint_stock_label: number;
+      calories: number | null;
+      cumulate_min_stock_amount_of_sub_products: number | null;
       default_best_before_days: number;
-      /** @default 0 */
+      default_best_before_days_after_freezing: number;
       default_best_before_days_after_open: number;
-      picture_file_name?: string;
-      /** Format: date-time */
-      row_created_timestamp?: string;
-      shopping_location_id?: number;
-      treat_opened_as_out_of_stock?: number;
-      auto_reprint_stock_label?: number;
-      no_own_stock?: number;
+      default_best_before_days_after_thawing: number;
+      default_consume_location_id: number | null;
+      default_purchase_price_type: number;
+      default_stock_label_type: number;
+      description: string | null;
+      disable_open: number;
+      due_type: number;
+      enable_tare_weight_handling: number;
+      hide_on_stock_overview: number;
+      id: number;
+      location_id: number;
+      min_stock_amount: number;
+      move_on_open: number;
+      name: string;
+      no_own_stock: number;
+      not_check_stock_fulfillment_for_recipes: number | null;
+      parent_product_id: number | null;
+      picture_file_name: string | null;
+      product_group_id: number | null;
+      qu_id_consume: number | null;
+      qu_id_price: number | null;
+      qu_id_purchase: number;
+      qu_id_stock: number;
+      quick_consume_amount: number;
+      quick_open_amount: number;
+      row_created_timestamp: string | null;
+      shopping_location_id: number | null;
+      should_not_be_frozen: number;
+      tare_weight: number;
+      treat_opened_as_out_of_stock: number;
       /** @description Key/value pairs of userfields */
-      userfields?: Record<string, never>;
-      should_not_be_frozen?: number;
-      default_consume_location_id?: number;
-      move_on_open?: number;
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
     };
     /**
      * @example {
@@ -4518,15 +4819,17 @@ export interface components {
      *     }
      */
     QuantityUnit: {
-      id?: number;
-      name?: string;
-      name_plural?: string;
-      description?: string;
-      /** Format: date-time */
-      row_created_timestamp?: string;
-      plural_forms?: string;
+      active: number;
+      description: string | null;
+      id: number;
+      name: string;
+      row_created_timestamp: string | null;
+      name_plural: string | null;
+      plural_forms: string | null;
       /** @description Key/value pairs of userfields */
-      userfields?: Record<string, never>;
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
     };
     /**
      * @example {
@@ -4538,13 +4841,16 @@ export interface components {
      *     }
      */
     Location: {
-      id?: number;
-      name?: string;
-      description?: string;
-      /** Format: date-time */
-      row_created_timestamp?: string;
+      active: number;
+      description: string | null;
+      id: number;
+      name: string;
+      row_created_timestamp: string | null;
+      is_freezer: number;
       /** @description Key/value pairs of userfields */
-      userfields?: Record<string, never>;
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
     };
     /**
      * @example {
@@ -4556,13 +4862,15 @@ export interface components {
      *     }
      */
     ShoppingLocation: {
-      id?: number;
-      name?: string;
-      description?: string;
-      /** Format: date-time */
-      row_created_timestamp?: string;
+      active: number;
+      description: string | null;
+      id: number;
+      name: string;
+      row_created_timestamp: string | null;
       /** @description Key/value pairs of userfields */
-      userfields?: Record<string, never>;
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
     };
     /**
      * @example {
@@ -4598,24 +4906,27 @@ export interface components {
      *     }
      */
     StockEntry: {
-      id?: number;
-      product_id?: number;
-      location_id?: number;
-      shopping_location_id?: number;
-      amount?: number;
+      amount: number;
       /** Format: date */
-      best_before_date?: string;
+      best_before_date: string | null;
+      id: number;
+      location_id: number | null;
+      note: string | null;
+      open: number;
       /** Format: date */
-      purchased_date?: string;
+      opened_date: string | null;
+      price: number | null;
+      product_id: number;
+      /** Format: date */
+      purchased_date: string | null;
+      row_created_timestamp: string | null;
+      shopping_location_id: number | null;
       /** @description A unique id which references this stock entry during its lifetime */
-      stock_id?: string;
-      price?: number;
-      open?: number;
-      /** Format: date */
-      opened_date?: string;
-      note?: string;
-      /** Format: date-time */
-      row_created_timestamp?: string;
+      stock_id: string;
+      /** @description Key/value pairs of userfields */
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
     };
     /**
      * @example {
@@ -4708,42 +5019,47 @@ export interface components {
      *     }
      */
     ProductDetailsResponse: {
-      product?: components['schemas']['Product'];
-      product_barcodes?: components['schemas']['ProductBarcode'][];
-      quantity_unit_stock?: components['schemas']['QuantityUnit'];
-      default_quantity_unit_purchase?: components['schemas']['QuantityUnit'];
-      default_quantity_unit_consume?: components['schemas']['QuantityUnit'];
-      quantity_unit_price?: components['schemas']['QuantityUnit'];
-      /** Format: date */
-      last_purchased?: string;
-      /** Format: date */
-      last_used?: string;
-      stock_amount?: number;
-      stock_amount_opened?: number;
-      /** Format: date */
-      next_due_date?: string;
-      /** @description The price of the last purchase of the corresponding product */
-      last_price?: number;
+      average_shelf_life_days: number | null;
       /** @description The average price af all stock entries currently in stock of the corresponding product */
-      avg_price?: number;
+      avg_price: number | null;
       /** @description The current price of the corresponding product, based on the stock entry to use next (defined by the default consume rule "Opened first, then first due first, then first in first out") or on the last price if the product is currently not in stock */
-      current_price?: number;
+      current_price: number | null;
+      default_consume_location: components['schemas']['Location'] | null;
+      default_quantity_unit_consume: components['schemas']['QuantityUnit'];
+      default_quantity_unit_purchase: components['schemas']['QuantityUnit'];
+      default_shopping_location_id: number | null;
+      /** @description True when the product is a parent product of others */
+      has_childs: boolean;
+      is_aggregated_amount: number;
+      /** @description The price of the last purchase of the corresponding product */
+      last_price: number | null;
+      /** Format: date */
+      last_purchased: string | null;
+      last_shopping_location_id: number | null;
+      /** Format: date */
+      last_used: string | null;
+      location: components['schemas']['Location'];
+      /** Format: date */
+      next_due_date: string | null;
       /**
        * @deprecated
        * @description This field is deprecated and will be removed in a future version (currently returns the same as `current_price`)
        */
-      oldest_price?: number;
-      last_shopping_location_id?: number;
-      location?: components['schemas']['Location'];
-      average_shelf_life_days?: number;
-      spoil_rate_percent?: number;
-      /** @description True when the product is a parent product of others */
-      has_childs?: boolean;
-      default_location?: components['schemas']['Location'];
-      /** @description The conversion factor of the corresponding QU conversion from the product's qu_id_purchase to qu_id_stock */
-      qu_conversion_factor_purchase_to_stock?: number;
+      oldest_price: number | null;
+      product: components['schemas']['Product'];
+      product_barcodes: components['schemas']['ProductBarcode'][];
       /** @description The conversion factor of the corresponding QU conversion from the product's qu_id_price to qu_id_stock */
-      qu_conversion_factor_price_to_stock?: number;
+      qu_conversion_factor_price_to_stock: number;
+      /** @description The conversion factor of the corresponding QU conversion from the product's qu_id_purchase to qu_id_stock */
+      qu_conversion_factor_purchase_to_stock: number;
+      quantity_unit_price: components['schemas']['QuantityUnit'];
+      quantity_unit_stock: components['schemas']['QuantityUnit'];
+      spoil_rate_percent: number;
+      stock_amount: number;
+      stock_amount_aggregated: number;
+      stock_amount_opened: number;
+      stock_amount_opened_aggregated: number;
+      stock_value: number;
     };
     ProductPriceHistory: {
       /** Format: date-time */
@@ -4752,13 +5068,19 @@ export interface components {
       shopping_location?: components['schemas']['ShoppingLocation'];
     };
     ProductBarcode: {
-      product_id?: number;
-      barcode?: string;
-      qu_id?: number;
-      shopping_location_id?: number;
-      amount?: number;
-      last_price?: number;
-      note?: string;
+      amount: number | null;
+      barcode: string;
+      id: number;
+      last_price: number | null;
+      note: string | null;
+      product_id: number;
+      qu_id: number | null;
+      row_created_timestamp: string | null;
+      shopping_location_id: number | null;
+      /** @description Key/value pairs of userfields */
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
     };
     Userfield: {
       entity?: string;
@@ -4953,23 +5275,42 @@ export interface components {
       row_created_timestamp?: string;
     };
     StockLogEntry: {
-      id?: number;
-      product_id?: number;
-      amount?: number;
+      amount: number;
       /** Format: date */
-      best_before_date?: string;
+      best_before_date: string | null;
+      correlation_id: string | null;
+      id: number;
+      location_id: number | null;
+      note: string | null;
       /** Format: date */
-      purchased_date?: string;
+      opened_date: string | null;
+      price: number | null;
+      product_id: number;
       /** Format: date */
-      used_date?: string;
-      /** @default false */
-      spoiled: boolean;
-      stock_id?: string;
-      transaction_id?: string;
-      transaction_type?: components['schemas']['StockTransactionType'];
-      note?: string;
-      /** Format: date-time */
-      row_created_timestamp?: string;
+      purchased_date: string | null;
+      recipe_id: number | null;
+      row_created_timestamp: string | null;
+      shopping_location_id: number | null;
+      spoiled: number;
+      stock_id: string;
+      stock_row_id: number | null;
+      transaction_id: string | null;
+      /** @enum {string} */
+      transaction_type:
+        | 'consume'
+        | 'inventory-correction'
+        | 'product-opened'
+        | 'purchase'
+        | 'self-production'
+        | 'stock-edit-new'
+        | 'stock-edit-old'
+        | 'transfer_from'
+        | 'transfer_to';
+      undone: number;
+      undone_timestamp: string | null;
+      /** Format: date */
+      used_date: string | null;
+      user_id: number;
     };
     /**
      * @example {
@@ -5036,7 +5377,7 @@ export interface components {
      *     }
      */
     Error400: {
-      error_message?: string;
+      error_message: string;
     };
     /**
      * @example {
@@ -5401,6 +5742,64 @@ export interface components {
       | 'userentities'
       | 'userfields'
       | 'userobjects';
+    ProductGroup: {
+      active: number;
+      description: string | null;
+      id: number;
+      name: string;
+      row_created_timestamp: string | null;
+      /** @description Key/value pairs of userfields */
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
+    };
+    QuantityUnitConversion: {
+      factor: number;
+      from_qu_id: number;
+      id: number;
+      product_id: number | null;
+      row_created_timestamp: string | null;
+      to_qu_id: number;
+      /** @description Key/value pairs of userfields */
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
+    };
+    QuantityUnitConversionResolved: {
+      factor: number;
+      from_qu_id: number;
+      from_qu_name: string;
+      from_qu_name_plural: string | null;
+      id: number;
+      path: string;
+      product_id: number;
+      to_qu_id: number;
+      to_qu_name: string;
+      to_qu_name_plural: string | null;
+      /** @description Key/value pairs of userfields */
+      userfields?: {
+        [key: string]: string | null;
+      } | null;
+    };
+    StockNextUseEntry: {
+      amount: number;
+      /** Format: date */
+      best_before_date: string | null;
+      id: number;
+      location_id: number | null;
+      note: string | null;
+      open: number;
+      /** Format: date */
+      opened_date: string | null;
+      price: number | null;
+      product_id: number;
+      /** Format: date */
+      purchased_date: string | null;
+      row_created_timestamp: string | null;
+      shopping_location_id: number | null;
+      stock_id: string;
+      priority: number;
+    };
   };
   responses: never;
   parameters: {

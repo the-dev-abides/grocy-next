@@ -34,6 +34,16 @@ so a validator cannot load the copy. The script
 server path to `grocy/grocy-openapi.json`. Git ignores that file. The
 Playwright configuration runs the script before the mock starts.
 
+The script also corrects the answer schemas that the products library reads.
+The reference document makes every field of an answer optional, gives some
+fields a wrong type, and does not hold some answers. The Grocy types of the
+integration tests in `libs/shared/grocy-api` come from the copy, so the copy
+says what Grocy 4.7.1 sends. Each correction is in
+`src/correct-grocy-answers.mjs` or in a field list next to it, with a
+comment that names the Grocy source file that proves it. Never correct the
+copy in `docs/reference`. The script does not change a request schema, so
+the request validation of the mock stays the same.
+
 Request validation is on for every request. A request that does not match
 the specification gets status 400 with the validation errors in the body. The
 comment at the top of `grocy/grocy-config.yaml` lists the four places where
