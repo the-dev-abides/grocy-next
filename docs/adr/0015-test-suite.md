@@ -34,7 +34,31 @@ repo uses these names:
   Next API in a browser. The Playwright tests in `apps/web-e2e` are the
   end-to-end tests.
 
-This repo has no tests that test one module alone.
+This repo has no tests that test one module alone. One exception applies, for
+a pure rule function.
+
+## The exception for a pure rule function
+
+A pure function reads nothing and changes nothing outside its inputs. A
+direct test of a pure rule function is permitted only when all these
+conditions are true:
+
+- The maintainer approves the exception, by file name. An agent can propose
+  an exception. An agent cannot add one.
+- The function is pure. Its test needs no fake.
+- The function is a rule that the glossary or a spec names.
+- The expected values come from a spec or from the Grocy source code, as a
+  table of cases.
+- A page test or a route test still covers one case or more of the rule
+  through the public interface. This proves that the app uses the rule.
+- The production code already exports the function for its own use.
+
+An agent uses the easy option. Without these limits, an agent tests each
+helper directly, and that is a test of the implementation. The trigger for a
+proposal is a measured gap: the mutation testing report shows changes to a
+rule module that no test finds, and the tests through the public interface
+need many slow cases to find them. The test suite plan holds the list of the
+approved files.
 
 ## The rules for every test
 
@@ -49,7 +73,9 @@ This repo has no tests that test one module alone.
   Next API for the web app, the database, time, randomness, and the browser
   APIs such as the camera. A test never fakes a module of the repo.
 - A test declares every fake answer that it needs in its arrange section. No
-  test depends on a hidden fixture file.
+  test depends on a hidden fixture file. A builder can make a full row from
+  valid defaults. The test itself sets each value that it checks and each
+  value that decides its result.
 - Each fake answer in the arrange section serves a check in the assert
   section. If no check needs a fake answer, the test does not declare it.
 - Each fake answer has the type of the API that it replaces. A fake Grocy
@@ -61,7 +87,13 @@ This repo has no tests that test one module alone.
   is a request that changes data in an external system, for example a
   consume in Grocy. For a command, the test can check the method, the URL,
   and the body. For a request that only reads data, the test never checks
-  the request.
+  the request. To prove what a read request sends, the handler answers as
+  the external system does, for example only the active rows for the filter
+  `query[]=active=1`.
+- A test fails when the code makes a call to an external system that the
+  test did not declare. MSW gives such a call a network error, and the code
+  reads that error as "the system does not answer". Thus each spec file
+  records these calls and fails the test after it ends.
 - A test never checks a call count, a call order, a render count, or object
   identity.
 - The comments `// Arrange`, `// Act`, and `// Assert` mark the three parts
@@ -71,9 +103,14 @@ This repo has no tests that test one module alone.
 - The expected value is a known literal, a value that the arrange section
   declares, or a worked example from a spec. A test never computes the
   expected value the way the code does.
-- The spec file sits next to the module that owns the public interface. A
-  module that a public interface reaches gets no spec file of its own. The
-  end-to-end tests live in `apps/web-e2e`, because they test the whole app.
+- One spec file holds the tests of one behaviour or one feature, and its
+  name says the behaviour. The file sits next to the code that owns the
+  public interface. A file that is too long for the lint is split into two
+  behaviours, never by size alone. The shared setup of the spec files of a
+  library is in its `src/testing` folder: the mock server, the app start,
+  and the builders. A module that a public interface reaches gets no spec
+  file of its own. The end-to-end tests live in `apps/web-e2e`, because they
+  test the whole app.
 - If no test can reach a path through a public interface, the path is dead
   code, or the module needs its own public interface. The developer brings
   the path to the maintainer and does not add an export for a test.
@@ -103,8 +140,9 @@ of a library start a Nest app with the library module, `NextApiModule`, and
 TypeORM on SQLite in memory. `light-my-request` sends each request to the
 Express handler of the app inside the process, with no port. MSW answers the
 calls to Grocy and Open Food Facts inside the test process. MSW starts with
-`onUnhandledRequest: 'error'`, so a call that no test declared fails the
-test.
+`onUnhandledFrame: 'error'`, so a call that no test declared gets a network
+error and never reaches the real network. The setup records each such call
+and fails the test after it ends.
 
 A library with no Nest module, or an export with no route, gets tests that
 use the export as a consumer does. For example, the tests of
@@ -121,7 +159,8 @@ starts it. No test in the API app tests the behaviour of a library.
 ### The web app
 
 The web app has no `index.ts`. Its public interface is each page. A page test
-renders the page with a new store. A page that uses the router also gets the
+renders the page with a new store from the function `setupStore`, which the
+app also calls at its start. A page that uses the router also gets the
 real router. A page test starts no shell, because the page does not use it.
 MSW answers the HTTP calls to the Next API inside the test process. The test
 acts as a user does, with `@testing-library/user-event`, and checks the
@@ -236,9 +275,9 @@ on the screen and checks the screen.
 - The library tests in the API app. Rejected: the tests then sit far from
   the code that they test, and the API app depends on every library for its
   tests.
-- Unit tests of the pure rule modules of the web app. Rejected: the rule
-  modules are internals of the pages. The page tests reach every path of
-  them.
+- Unit tests of every pure rule module of the web app. Rejected: the rule
+  modules are internals of the pages, and the page tests reach them. A
+  direct test is permitted only by the exception for a pure rule function.
 - The storage tests on SQLite only. Rejected: the app supports PostgreSQL in
   production, and the two engines behave differently, for example in the
   place of NULL values in a sort.
@@ -266,7 +305,9 @@ on the screen and checks the screen.
 - The places where the Grocy OpenAPI file differs from the Grocy code become
   per-resource validation exceptions in the mock config.
 - A new library, `libs/shared/grocy-api`, holds the Grocy types that the
-  fake answers use.
+  fake answers use. The script that completes the Grocy OpenAPI document
+  also corrects it, so that the types match what Grocy sends. The source of
+  each correction is the Grocy source code.
 - Playwright Chromium on macOS may have the native decoder. The camera test
   checks the decode, not the decoder, so it passes on both.
 - The Imposter CLI is a tool on a developer machine only for the end-to-end

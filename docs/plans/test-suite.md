@@ -12,7 +12,7 @@ This plan writes the tests that the team should have written from the start. It 
 
 The names of the kinds of test are not the same across the industry. This section defines the names that this repo uses.
 
-- **Integration tests.** In this repo, an integration test runs the real modules of one app or library together, in one process, and fakes only the external systems. Kent C. Dodds uses the name "integration test" for this kind of test. Martin Fowler calls the same kind of test a "sociable unit test". We use the name "integration test". This repo has no tests that test one module alone. An agent does not propose an exception to this rule.
+- **Integration tests.** In this repo, an integration test runs the real modules of one app or library together, in one process, and fakes only the external systems. Kent C. Dodds uses the name "integration test" for this kind of test. Martin Fowler calls the same kind of test a "sociable unit test". We use the name "integration test". This repo has no tests that test one module alone. One exception applies, for a pure rule function. The section "The exception for a pure rule function" gives its conditions.
   - Every test in a library, in the API app, and in the web app is an integration test.
   - An integration test starts no other process, needs no installed tool, and opens no network port. The storage tests are the one exception, and only in CI.
 - **Storage tests.** A storage test is an integration test where the database engine decides the result. Its file name ends in `.storage.spec.ts`. On a developer machine, it runs with the other integration tests on SQLite in memory. In CI, a separate job runs it a second time on a real PostgreSQL. The app supports both engines in production. An ORM (object-relational mapper, a library that turns code objects into database rows) hides the SQL syntax of each engine, but not how each engine behaves. For example, the two engines put NULL values in a different place in a sort.
@@ -26,20 +26,21 @@ The names of the kinds of test are not the same across the industry. This sectio
    - Grocy and Open Food Facts: MSW answers the HTTP calls inside the test process.
    - The Next API, for the web app: MSW answers the HTTP calls inside the test process.
    - The database: SQLite in memory, inside the test process. In CI, the storage tests also run on a real PostgreSQL.
-   - Time and randomness: the Vitest fake timers.
+   - Time and randomness: the Vitest fake timers. A test that needs a Next API answer that has not arrived yet does not use a timer. Its handler waits with `delay('infinite')` from MSW.
    - The browser APIs, for example the camera: a fake in the test.
-4. The test declares every fake answer that it needs in its arrange section. The reader sees where each value comes from. No test depends on a hidden fixture file.
-5. Each fake answer has the type of the API that it replaces. A fake Grocy answer has a type from the generated Grocy types. A fake Next API answer has a type from the generated Next API file. The type check then finds a fake answer that differs from the real API.
+4. The test declares every fake answer that it needs in its arrange section. The reader sees where each value comes from. No test depends on a hidden fixture file. A builder can make a full row: a builder is a function that fills each field with a valid default, and the test gives the fields that matter. The test itself sets each value that it checks and each value that decides its result. No test depends on a default of a builder.
+5. Each fake answer has the type of the API that it replaces. A fake Grocy answer has a type from the generated Grocy types. A fake Next API answer has a type from the generated Next API file. The type check then finds a fake answer that differs from the real API. The Grocy types say what Grocy sends, not what the Grocy OpenAPI document says, because that document is wrong in many places.
 6. Each test is independent of every other test. Each test gets a new database, new fake answers, and a new store. A test never depends on the data or the order of another test.
-7. A fake answers, and the test checks the result through the public interface. One exception applies: a command to an external system. A command is a request that changes data in that system, for example a consume in Grocy. For a command, the test can check the method, the URL, and the body of the request that the code sent. For a request that only reads data, the test never checks the request.
+7. A fake answers, and the test checks the result through the public interface. One exception applies: a command to an external system. A command is a request that changes data in that system, for example a consume in Grocy. For a command, the test can check the method, the URL, and the body of the request that the code sent. For a request that only reads data, the test never checks the request. To prove what a read request sends, the handler answers as the external system does. Example: the handler of the product list gives only the active rows when the request has the filter `query[]=active=1`, and it gives every row when the request has no filter.
 8. The test never checks a call count, a call order, a render count, object identity, a private field, or the database directly.
 9. The comments `// Arrange`, `// Act`, and `// Assert` mark the start of each part of the test, in this order.
 10. The test name says the behaviour in the words of the domain. Example: "a consume above the stock keeps the Grocy message as the row error". The name never says how the code works.
 11. The expected value is a known literal, a value that the arrange section declares, or a worked example from a spec. The test never computes the expected value the way the code does.
-12. The spec file sits next to the module that owns the public interface. A module that an interface reaches gets no spec file of its own.
+12. One spec file holds the tests of one behaviour or one feature, and its name says the behaviour, for example `product-create-id-check.spec.ts`. The file sits next to the code that owns the public interface. A module that an interface reaches gets no spec file of its own. The lint permits 600 lines in a spec file. A file that is too long is split into two behaviours, never by size alone. The shared setup of the spec files of a library is in its `src/testing` folder: the mock server, the app start, and the builders.
 13. Production code exports nothing only for a test. If no test can reach a path through a public interface, the agent reports the path. The agent does not add an export.
 14. The test checks the correct behaviour, not the behaviour of the current code. The section "The tests for a bug" tells how.
 15. Each fake answer in the arrange section serves a check in the assert section. If no check needs a fake answer, the test does not declare it.
+16. A test fails when the code makes a call to an external system that the test did not declare. MSW gives such a call a network error, and the code reads that error as "the system does not answer". The test then continues, and it can pass for the wrong reason. Thus each spec file records these calls and fails the test after it ends.
 
 ## The tests for a bug
 
@@ -51,6 +52,23 @@ The tests come after the code, so a test that copies the current code can lock i
 4. The agent marks that test with `test.fails` from Vitest, and puts the issue link in a comment above it. `test.fails` passes while the test fails. CI then stays green while the bug exists.
 5. When a developer fixes the bug, the test passes, so `test.fails` fails. The developer then removes the marker and closes the issue.
 6. A test with `test.fails` has no proof step, because it fails from the start. The issue and the review of the maintainer replace the proof.
+
+## The exception for a pure rule function
+
+A pure function reads nothing and changes nothing outside its inputs. A direct test of a pure rule function is permitted only when all these conditions are true:
+
+1. The maintainer approves the exception, by file name. An agent can propose an exception. An agent cannot add one.
+2. The function is pure. Its test needs no fake.
+3. The function is a rule that the glossary or a spec names.
+4. The expected values come from a spec or from the Grocy source code, as a table of cases.
+5. A page test or a route test still covers one case or more of the rule through the public interface. This proves that the app uses the rule.
+6. The production code already exports the function for its own use.
+
+The reason for the limits: an agent uses the easy option. Without the limits, an agent tests each helper directly, and that is a test of the implementation.
+
+The trigger for a proposal is a measured gap. The mutation testing report shows changes to a rule module that no test finds, and the tests through the public interface need many slow cases to find them.
+
+The approved files: none.
 
 ## The rules for a storage test
 
@@ -94,7 +112,7 @@ Commit 91530b2 moved the Imposter start to `tools/mocks`, so that each test proj
 The fake Grocy answers need types from the Grocy OpenAPI spec.
 
 1. The package: `openapi-typescript`, at its latest stable version that the release age rule of the repo allows. It writes TypeScript types from an OpenAPI spec.
-2. The source is the completed Grocy spec, `tools/mocks/grocy/grocy-openapi.json`. The script `tools/mocks/src/complete-grocy-spec.mjs` writes it. The script adds the five schemas that the copy in `docs/reference/grocy-openapi.json` does not hold. Git does not track the completed spec.
+2. The source is the completed Grocy spec, `tools/mocks/grocy/grocy-openapi.json`. The script `tools/mocks/src/complete-grocy-spec.mjs` writes it. The script adds the schemas that the copy in `docs/reference/grocy-openapi.json` does not hold. It also corrects the schemas of the answers that the tests fake, so that they match what Grocy 4.7.1 sends. The source of each correction is the Grocy source code: the database migrations and the API code. Git does not track the completed spec.
 3. The types go in a new library, `libs/shared/grocy-api`. Its Nx name is `shared-grocy-api`, and its tags are `scope:shared` and `type:util`. The generated file is `src/grocy-api.ts`, and `src/index.ts` exports only its types. Git tracks the generated file, as it tracks `apps/web/src/app/api/next-api.ts`.
 4. The library has a `generate-types` target. The target runs the script that completes the spec, then runs `openapi-typescript` on the completed spec.
 5. The projects that fake Grocy import the types with `import type`, as a dev dependency. These are the products library, the review queue library, and the API app.
@@ -108,25 +126,27 @@ The reasons for this location:
 
 ### Step 4: the library exemplar
 
-The file is `libs/inventory/products/src/lib/products.module.spec.ts`. It tests the product list route, `GET /products`.
+The file is `libs/inventory/products/src/lib/product-list.spec.ts`. It tests the product list route, `GET /products`.
 
 The setup:
 
 1. The packages: `msw` and `light-my-request`, each at its latest stable version that the release age rule of the repo allows. `light-my-request` sends a request to the Express handler of the app inside the process, with no port.
 2. The Vitest config of the library gets the SWC plugin, so that Nest reads the decorators. It sets `GROCY_URL` to `http://grocy.test` and `GROCY_API_KEY` to `test`. No real host has the name `grocy.test`.
-3. The spec file creates one MSW server with `setupServer()` from `msw/node`. It starts the server before the tests with `onUnhandledRequest: 'error'`, so a Grocy call that no test declared fails the test. It resets the handlers after each test, and it closes the server after the tests.
-4. A test fixture starts a new app for each test: `NestFactory.create` with a test module that imports `NextApiModule` and `ProductsModule` from the library's `index.ts`, then `app.init()`. The fixture closes the app after the test.
+3. The shared setup is in `libs/inventory/products/src/testing/test-app.ts`. Each spec file calls `setUpTestApp()` one time.
+4. The setup creates one MSW server with `setupServer()` from `msw/node`. It starts the server before the tests with `onUnhandledFrame: 'error'`, so a Grocy call that no test declared gets a network error and never reaches the real network. The setup records each such call. After each test, it resets the handlers, and it fails the test if the record is not empty. It closes the server after the tests.
+5. The setup returns a function that starts a new app for each test: `NestFactory.create` with a test module that imports `NextApiModule` and `ProductsModule` from the library's `index.ts`, then `app.init()`. The setup closes the app after the test.
+6. The builders of the fake Grocy rows are in `libs/inventory/products/src/testing/grocy/grocy-rows.ts`. Each builder returns a type from the generated Grocy types.
 
 The tests:
 
-1. **"lists every active product of the household".**
-   - Arrange: an MSW handler for `GET http://grocy.test/api/objects/products` answers two product rows. Each row is a full Grocy product row, with the type from the generated Grocy types. The two products are "Coca-Cola Original 330 ml" with id 1, and "Philadelphia Original 150 g" with id 2.
-   - Act: the test sends `GET /products` to the app.
-   - Assert: the status is 200. The body is `{ items: [...] }` with the id, the name, and the description of the two products, as literals.
-2. **"refuses a query field with the validation problem".**
-   - Arrange: no Grocy handler.
-   - Act: the test sends `GET /products?name=Yoghurt` to the app.
-   - Assert: the status is 400. The body has the four fields that ADR 0014 defines: `type` is `/problems/validation`, `status` is 400, `instance` is `/products`, and `errors` is `[{ path: 'name', message: 'unknown field' }]`. The test does not check `title` or `detail`, because no spec defines their text.
+1. **"lists every active product of the household".** Grocy has two active products and one product that is not active. The handler answers as Grocy does for the filter `query[]=active=1`. The body has the id, the name, and the description of the two active products, as literals.
+2. **"lists no products for a household that has none".**
+3. **"reads the products with the API key of the household".** The handler answers 401 to a call that does not have the key, as Grocy does.
+4. **"answers the Grocy unavailable problem when Grocy answers 500".** The status is 502, and the content type is `application/problem+json`.
+5. **"answers the Grocy unavailable problem when Grocy does not answer".**
+6. **"refuses a query field with the validation problem".** The test sends `GET /products?name=Yoghurt`. The status is 400. The body has the four fields that ADR 0014 defines: `type` is `/problems/validation`, `status` is 400, `instance` is `/products`, and `errors` is `[{ path: 'name', message: 'unknown field' }]`. The test does not check `title` or `detail`, because no spec defines their text.
+
+The other spec files of the products library use the same setup. Each one holds one behaviour, for example the id check of the product create.
 
 The proof: for each test, I break the behaviour in the production code, I see the test fail, and I restore the code. The maintainer reviews the exemplar until the maintainer approves it.
 
@@ -137,20 +157,24 @@ The file is `apps/web/src/app/stock/products-page.spec.tsx`. It tests the produc
 The setup:
 
 1. The packages: `@testing-library/react` and `@testing-library/dom`, each at its latest stable version that the release age rule of the repo allows. `msw` is already there from the library exemplar. `@testing-library/user-event` comes with the first test that has a user action.
-2. The spec file creates one MSW server with `setupServer()` from `msw/node`, with `onUnhandledRequest: 'error'`. It resets the handlers after each test.
-3. Each test renders the page, `ProductsPage`, inside a Redux `Provider` with a new store. The page uses no router and no shell, so the test starts neither. A test of a page that uses the router also renders the page inside `MemoryRouter`. The store module now exports one shared store. A new store for each test needs a store factory in `apps/web/src/app/store.ts`. That is a production code change, so I bring it to the maintainer first.
+2. The spec file creates one MSW server with `setupServer()` from `msw/node`, with `onUnhandledFrame: 'error'`. It resets the handlers after each test. It records each call that no test declared, and it fails the test if the record is not empty. This check runs in `onTestFinished`, after Testing Library removes the page. A check in `afterEach` stops that removal when it throws, and the next test then fails too.
+3. Each test renders the page, `ProductsPage`, inside a Redux `Provider` with a new store. The function `setupStore` in `apps/web/src/app/store.ts` makes the store. The app calls the same function one time at its start. The page uses no router and no shell, so the test starts neither. A test of a page that uses the router also renders the page inside `MemoryRouter`.
 4. Each MSW handler answers with the types of the generated API file, `apps/web/src/app/api/next-api.ts`.
+5. The setup file `apps/web/src/test-setup.ts` replaces the `Request` class of Node. Node cannot read a URL that has no host, for example `/api/v2/products`. The replacement adds the host of the test page.
+6. A test finds an element by its role first, for example the heading and the list items. It finds an element by its text when the element has no role.
 
-The test:
+The tests:
 
-1. **"shows every product of the household".**
-   - Arrange: an MSW handler for `GET /api/v2/products` answers `{ items: [...] }` with two products: "Coca-Cola Original 330 ml" and "Philadelphia Original 150 g".
-   - Act: the test renders the page.
-   - Assert: the screen shows "2 products" and the names of the two products.
+1. **"shows every product of the household in the order of the list".** The handler for `GET /api/v2/products` answers two products. The screen shows the heading "Products", the text "2 products", and the two names in the order of the answer.
+2. **"shows the description of a product that has one".**
+3. **"shows the loading text while the product list is on its way".** The handler never answers.
+4. **"removes the loading text when the product list arrives".**
+5. **"shows an error message when the product list does not load".** The handler answers the 502 problem.
+6. **"says that Grocy has no products when the product list is empty".**
 
 The proof and the review are the same as for the library exemplar.
 
-The routes and the shell get one spec file of their own, `apps/web/src/app/app.spec.tsx`. Each test renders `App` inside `MemoryRouter` and inside a Redux `Provider` with a new store. The tests check that each path opens its page, that an unknown path opens the review queue, and that the sidebar badge shows the count of pending scans. A page test does not check these.
+The routes and the shell get one spec file of their own, `apps/web/src/app/app.spec.tsx`. This file is not written yet. Each test renders `App` inside `MemoryRouter` and inside a Redux `Provider` with a new store. The tests check that each path opens its page, that an unknown path opens the review queue, and that the sidebar badge shows the count of pending scans. A page test does not check these.
 
 ### Step 6: the storage exemplar
 
@@ -232,7 +256,7 @@ I merge the branches of the agents into the working branch, one at a time. The l
 
 ### Step 14: the old spec files
 
-`code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts` test internal modules directly. Each one goes when the integration tests cover its paths.
+`code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts` test internal modules directly. The maintainer checks each one against the conditions of the exception for a pure rule function. A file that the maintainer approves stays. Each other file goes when the integration tests cover its paths.
 
 ## What this plan does not do
 
