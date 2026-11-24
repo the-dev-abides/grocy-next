@@ -19,15 +19,18 @@ export type GrocyAnswer =
 // coerces the string to a number.
 export const grocyNumber = z.coerce.number();
 
-// Grocy writes a flag as a number, as text, or as a boolean. A user setting
-// that the user never changed comes from the Grocy defaults. Thus a flag can
-// be `true`, `1`, `"1"`, or `"true"`, and every other value is off.
+// The texts that the Grocy function `BoolVal` reads as on.
+const GROCY_ON_TEXTS = new Set(['true', '1', 'on']);
+
+// Grocy writes a flag as a number, as text, as a boolean, or as `null`. A user
+// setting that the user never changed comes from the Grocy defaults. A saved
+// setting with an empty value comes as `null`. This schema reads a flag as the
+// Grocy function `BoolVal` does. The flag is on when the text of the value,
+// in lower case, is "true", "1", or "on". Every other value is off, and
+// `null` is off.
 export const grocyFlag = z
-  .union([z.boolean(), z.number(), z.string()])
-  .transform(
-    (value) =>
-      value === true || value === 1 || value === '1' || value === 'true',
-  );
+  .union([z.boolean(), z.number(), z.string(), z.null()])
+  .transform((value) => GROCY_ON_TEXTS.has(String(value).toLowerCase()));
 
 // The body of a Grocy refusal: 400 with the error message.
 export const grocyErrorSchema = z.looseObject({ error_message: z.string() });
