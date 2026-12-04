@@ -1,41 +1,95 @@
 import { proposePurchaseUnit } from './purchase-unit-proposal';
 
-const CAN = { id: 1, name: 'Can' };
-const PACK = { id: 2, name: 'Pack' };
-const GRAM = { id: 4, name: 'Gram' };
-const BOTTLE = { id: 7, name: 'Bottle' };
-const BAG = { id: 9, name: 'Bag' };
+const CAN = { id: 301, name: 'Can' };
+const PACK = { id: 302, name: 'Pack' };
+const GRAM = { id: 304, name: 'Gram' };
+const BOTTLE = { id: 307, name: 'Bottle' };
+const BAG = { id: 309, name: 'Bag' };
 
 describe('the purchase unit proposal of the short product form', () => {
-  it('proposes the household unit of the package word on the label', () => {
-    expect(proposePurchaseUnit('750 ml bottle', [], [PACK, BOTTLE])).toBe(7);
-    expect(proposePurchaseUnit('6 x 330 ml cans', [], [PACK, CAN])).toBe(1);
-  });
+  // Each line is one label quantity text, the package shapes of Open Food
+  // Facts, the quantity units of the household, and the unit that the rule
+  // proposes. The lookup of UPC 196633911698 gives the label 4.45kg and the
+  // package shape en:bag.
+  it.each([
+    {
+      label: '750 ml bottle',
+      proposal: BOTTLE.id,
+      rule: 'the household unit of the package word on the label',
+      shapes: [],
+      units: [PACK, BOTTLE],
+    },
+    {
+      label: '6 x 330 ml cans',
+      proposal: CAN.id,
+      rule: 'the household unit of a package word in the plural',
+      shapes: [],
+      units: [PACK, CAN],
+    },
+    {
+      label: '4.45kg',
+      proposal: BAG.id,
+      rule: 'the household unit of the package shape when the label names no package',
+      shapes: ['en:bag'],
+      units: [PACK, BAG],
+    },
+    {
+      label: '750 ml bottle',
+      proposal: BOTTLE.id,
+      rule: 'the package word on the label before the package shape',
+      shapes: ['en:box'],
+      units: [BOTTLE, BAG, PACK],
+    },
+    {
+      label: '4.45kg',
+      proposal: PACK.id,
+      rule: 'the pack when the household has no unit of the package shape',
+      shapes: ['en:bag'],
+      units: [CAN, PACK],
+    },
+    {
+      label: '4.45kg',
+      proposal: PACK.id,
+      rule: 'the pack when the package shape names no package of the list',
+      shapes: ['en:film'],
+      units: [BAG, PACK],
+    },
+    {
+      label: '415g',
+      proposal: PACK.id,
+      rule: 'the pack when the label names no package',
+      shapes: [],
+      units: [CAN, PACK],
+    },
+    {
+      label: null,
+      proposal: PACK.id,
+      rule: 'the pack when the product has no label',
+      shapes: [],
+      units: [CAN, PACK],
+    },
+    {
+      label: '415g',
+      proposal: null,
+      rule: 'nothing when the household has no unit of the package list',
+      shapes: [],
+      units: [CAN, GRAM],
+    },
+    {
+      label: '415g',
+      proposal: null,
+      rule: 'nothing when the quantity units are not loaded',
+      shapes: [],
+      units: undefined,
+    },
+  ])('proposes $rule', ({ label, proposal, shapes, units }) => {
+    // Arrange
+    // The line of the table gives the label, the shapes, and the units.
 
-  // The lookup of UPC 196633911698: the label says 4.45kg, and the
-  // packaging of Open Food Facts has the shape en:bag.
-  it('proposes the household unit of the package shape when the label names no package', () => {
-    expect(proposePurchaseUnit('4.45kg', ['en:bag'], [PACK, BAG])).toBe(9);
-  });
+    // Act
+    const result = proposePurchaseUnit(label, shapes, units);
 
-  it('takes the package word on the label before the package shape', () => {
-    expect(
-      proposePurchaseUnit('750 ml bottle', ['en:box'], [BOTTLE, BAG, PACK]),
-    ).toBe(7);
-  });
-
-  it('proposes the pack when neither the label nor the package shape names a package of the household', () => {
-    expect(proposePurchaseUnit('4.45kg', ['en:bag'], [CAN, PACK])).toBe(2);
-    expect(proposePurchaseUnit('4.45kg', ['en:film'], [BAG, PACK])).toBe(2);
-  });
-
-  it('proposes the pack when the label names no package', () => {
-    expect(proposePurchaseUnit('415g', [], [CAN, PACK])).toBe(2);
-    expect(proposePurchaseUnit(null, [], [CAN, PACK])).toBe(2);
-  });
-
-  it('proposes nothing when the household has no unit of the package list', () => {
-    expect(proposePurchaseUnit('415g', [], [CAN, GRAM])).toBeNull();
-    expect(proposePurchaseUnit('415g', [], undefined)).toBeNull();
+    // Assert
+    expect(result).toBe(proposal);
   });
 });

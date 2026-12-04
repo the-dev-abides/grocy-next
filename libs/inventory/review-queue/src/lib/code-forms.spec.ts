@@ -1,41 +1,46 @@
 import { codeForms } from './code-forms.ts';
 
 describe('the code forms rule', () => {
-  it('pairs a 13-digit code with a leading zero with its 12-digit form, the code as scanned first', () => {
-    expect(codeForms('0049000006346')).toEqual([
-      '0049000006346',
-      '049000006346',
-    ]);
-  });
+  // Each line is one code and its forms, the code as scanned first. A 12-digit
+  // code and its 13-digit form with a leading zero are the forms of each
+  // other. Every other code has one form.
+  it.each([
+    {
+      code: '0049000006346',
+      forms: ['0049000006346', '049000006346'],
+      kind: 'a 13-digit code with a leading zero',
+    },
+    {
+      code: '049000006346',
+      forms: ['049000006346', '0049000006346'],
+      kind: 'a 12-digit code',
+    },
+    {
+      code: '5449000000996',
+      forms: ['5449000000996'],
+      kind: 'a 13-digit code with no leading zero',
+    },
+    { code: '96385074', forms: ['96385074'], kind: 'an 8-digit code' },
+    {
+      code: '00049000006346',
+      forms: ['00049000006346'],
+      kind: 'a 14-digit code',
+    },
+    { code: '4011', forms: ['4011'], kind: 'a typed produce code' },
+    { code: 'grcy:p:1', forms: ['grcy:p:1'], kind: 'a Grocycode' },
+    {
+      code: '04900000634A',
+      forms: ['04900000634A'],
+      kind: 'a code with a letter among twelve characters',
+    },
+  ])('gives $kind the forms $forms', ({ code, forms }) => {
+    // Arrange
+    // The line of the table gives the code.
 
-  it('pairs a 12-digit code with its 13-digit form with a leading zero, the code as scanned first', () => {
-    expect(codeForms('049000006346')).toEqual([
-      '049000006346',
-      '0049000006346',
-    ]);
-  });
+    // Act
+    const result = codeForms(code);
 
-  it('gives a 13-digit code with no leading zero one form', () => {
-    expect(codeForms('5449000000996')).toEqual(['5449000000996']);
-  });
-
-  it('gives an 8-digit code one form', () => {
-    expect(codeForms('96385074')).toEqual(['96385074']);
-  });
-
-  it('gives a 14-digit code one form', () => {
-    expect(codeForms('00049000006346')).toEqual(['00049000006346']);
-  });
-
-  it('gives a typed produce code one form', () => {
-    expect(codeForms('4011')).toEqual(['4011']);
-  });
-
-  it('gives a Grocycode one form', () => {
-    expect(codeForms('grcy:p:1')).toEqual(['grcy:p:1']);
-  });
-
-  it('gives a code with a letter among twelve characters one form', () => {
-    expect(codeForms('04900000634A')).toEqual(['04900000634A']);
+    // Assert
+    expect(result).toStrictEqual(forms);
   });
 });
