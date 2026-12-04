@@ -1,5 +1,11 @@
 import { proposePurchaseUnit } from './purchase-unit-proposal';
 
+// This file tests the purchase unit proposal directly, as the maintainer
+// approved for a pure rule function. A direct test is correct here for two
+// reasons. The function is pure: it reads nothing and changes nothing outside
+// its inputs, so the test needs no fake. The rule has many cases, and a page
+// test for each case is slow.
+
 const CAN = { id: 301, name: 'Can' };
 const PACK = { id: 302, name: 'Pack' };
 const GRAM = { id: 304, name: 'Gram' };
@@ -7,6 +13,7 @@ const BOTTLE = { id: 307, name: 'Bottle' };
 const BAG = { id: 309, name: 'Bag' };
 
 describe('the purchase unit proposal of the short product form', () => {
+  // Arrange
   // Each line is one label quantity text, the package shapes of Open Food
   // Facts, the quantity units of the household, and the unit that the rule
   // proposes. The lookup of UPC 196633911698 gives the label 4.45kg and the
@@ -83,9 +90,6 @@ describe('the purchase unit proposal of the short product form', () => {
       units: undefined,
     },
   ])('proposes $rule', ({ label, proposal, shapes, units }) => {
-    // Arrange
-    // The line of the table gives the label, the shapes, and the units.
-
     // Act
     const result = proposePurchaseUnit(label, shapes, units);
 

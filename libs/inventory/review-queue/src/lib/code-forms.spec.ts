@@ -1,6 +1,13 @@
 import { codeForms } from './code-forms.ts';
 
+// This file tests the code forms rule directly, as the maintainer approved
+// for a pure rule function. A direct test is correct here for two reasons.
+// The function is pure: it reads nothing and changes nothing outside its
+// input, so the test needs no fake. The rule has many cases, and a route test
+// for each case is slow.
+
 describe('the code forms rule', () => {
+  // Arrange
   // Each line is one code and its forms, the code as scanned first. A 12-digit
   // code and its 13-digit form with a leading zero are the forms of each
   // other. Every other code has one form.
@@ -34,9 +41,6 @@ describe('the code forms rule', () => {
       kind: 'a code with a letter among twelve characters',
     },
   ])('gives $kind the forms $forms', ({ code, forms }) => {
-    // Arrange
-    // The line of the table gives the code.
-
     // Act
     const result = codeForms(code);
 
