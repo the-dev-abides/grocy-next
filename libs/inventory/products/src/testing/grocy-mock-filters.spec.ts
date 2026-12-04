@@ -22,7 +22,9 @@ describe('the row filter of the Grocy mock', () => {
     const response = answer({ request: new Request(ROWS_URL) });
 
     // Assert
-    // Source: implied requirement 1, the Grocy OpenAPI: no query[] filter.
+    // Source: implied requirement 1, and the Grocy source code. Grocy 4.7.1
+    // applies no filter when the request has no query[] value:
+    // https://github.com/grocy/grocy/blob/v4.7.1/controllers/Api/BaseApiController.php#L49-L54
     expect(await response.json()).toStrictEqual([pantry, garage]);
   });
 
@@ -38,7 +40,9 @@ describe('the row filter of the Grocy mock', () => {
     });
 
     // Assert
-    // Source: implied requirement 1, the Grocy OpenAPI query[] filter.
+    // Source: implied requirement 1, and the Grocy source code. Grocy 4.7.1
+    // adds one SQL condition for each query[] value:
+    // https://github.com/grocy/grocy/blob/v4.7.1/controllers/Api/BaseApiController.php#L88-L144
     expect(await response.json()).toStrictEqual([pantry]);
   });
 
@@ -65,7 +69,10 @@ describe('the row filter of the Grocy mock', () => {
     });
 
     // Assert
-    // Source: implied requirement 1, the Grocy OpenAPI query[] filter list.
+    // Source: implied requirement 1, and the Grocy source code. Grocy 4.7.1
+    // adds one SQL condition for each query[] value, and the conditions
+    // join with AND. A row must thus match every condition:
+    // https://github.com/grocy/grocy/blob/v4.7.1/controllers/Api/BaseApiController.php#L88-L144
     expect(await response.json()).toStrictEqual([freezer]);
   });
 
@@ -80,7 +87,12 @@ describe('the row filter of the Grocy mock', () => {
     });
 
     // Assert
-    // No source gives this value. The Grocy OpenAPI needs a valid field.
+    // The mock differs from Grocy here. Grocy 4.7.1 puts the field into the
+    // SQL without a check. SQLite then stops the query with "no such
+    // column", and Grocy answers HTTP 500 with an `error_message`:
+    // https://github.com/grocy/grocy/blob/v4.7.1/controllers/Api/BaseApiController.php#L88-L144
+    // The mock answers an empty list. This test records what the mock does.
+    // It does not record what Grocy does.
     expect(await response.json()).toStrictEqual([]);
   });
 });
@@ -98,7 +110,10 @@ describe('the stock entries filter of the Grocy mock', () => {
     });
 
     // Assert
-    // Source: implied requirement 1, the Grocy OpenAPI include_sub_products.
+    // Source: implied requirement 1, and the Grocy source code. Grocy 4.7.1
+    // adds the entries of the sub-products only for a true
+    // include_sub_products value:
+    // https://github.com/grocy/grocy/blob/v4.7.1/controllers/Api/StockApiController.php#L643-L652
     expect(await response.json()).toStrictEqual([own, sub]);
   });
 
@@ -112,7 +127,10 @@ describe('the stock entries filter of the Grocy mock', () => {
     const response = answer({ request: new Request(ENTRIES_URL) });
 
     // Assert
-    // Source: implied requirement 1, the Grocy OpenAPI include_sub_products.
+    // Source: implied requirement 1, and the Grocy source code. Grocy 4.7.1
+    // adds the entries of the sub-products only for a true
+    // include_sub_products value:
+    // https://github.com/grocy/grocy/blob/v4.7.1/controllers/Api/StockApiController.php#L643-L652
     expect(await response.json()).toStrictEqual([own]);
   });
 
@@ -128,7 +146,10 @@ describe('the stock entries filter of the Grocy mock', () => {
     });
 
     // Assert
-    // Source: implied requirement 1, the Grocy OpenAPI include_sub_products.
+    // Source: implied requirement 1, and the Grocy source code. Grocy 4.7.1
+    // adds the entries of the sub-products only for a true
+    // include_sub_products value:
+    // https://github.com/grocy/grocy/blob/v4.7.1/controllers/Api/StockApiController.php#L643-L652
     expect(await response.json()).toStrictEqual([own]);
   });
 });
