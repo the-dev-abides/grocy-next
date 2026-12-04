@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { vi } from 'vitest';
 
 // The API slice sends each call to a relative path on the same origin. Node
