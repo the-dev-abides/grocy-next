@@ -92,7 +92,9 @@ describe('the conversion factor of the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a create answers 201.
     expect(response.statusCode).toBe(201);
+    // Source: spec #88, the factor goes on the row of the Grocy trigger.
     expect(grocyChange).toStrictEqual({
       body: { factor: 4 },
       url: 'http://grocy.test/api/objects/quantity_unit_conversions/431',
@@ -161,7 +163,9 @@ describe('the conversion factor of the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a create answers 201.
     expect(response.statusCode).toBe(201);
+    // Source: ticket #131, no product conversion; ADR 0014, stored values.
     expect(response.json()).toMatchObject({ purchaseToStockFactor: 1000 });
   });
 
@@ -211,7 +215,9 @@ describe('the conversion factor of the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a create answers 201.
     expect(response.statusCode).toBe(201);
+    // Source: ticket #101, a create with one unit for purchase and stock.
     expect(response.json()).toMatchObject({
       id: 214,
       purchaseToStockFactor: 1,
@@ -267,7 +273,9 @@ describe('the conversion factor of the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a 422 when Grocy refuses with a 400.
     expect(response.statusCode).toBe(422);
+    // Source: spec #88, the type /problems/grocy-refused with the Grocy message.
     expect(response.json()).toMatchObject({
       grocy: {
         message:

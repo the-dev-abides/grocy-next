@@ -99,7 +99,9 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: spec #88, the product resource; spec #140, the consume facts.
     expect(response.json()).toStrictEqual({
       canBeOpened: true,
       consumeLocationId: 3,
@@ -178,7 +180,9 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: ADR 0014, an unset optional field is null.
     expect(response.json()).toMatchObject({
       consumeLocationId: null,
       description: null,
@@ -239,7 +243,9 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: spec #88, the stock entries in the Grocy consume order.
     expect(response.json()).toMatchObject({
       stockEntries: [
         { dueDate: '2027-05-31', id: 514, open: true },
@@ -279,7 +285,9 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: spec #88, the tare weight when tare weight handling is on.
     expect(response.json()).toMatchObject({ tareWeight: 0.25 });
   });
 
@@ -314,7 +322,9 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: spec #88, null when tare weight handling is off.
     expect(response.json()).toMatchObject({ tareWeight: null });
   });
 
@@ -347,7 +357,9 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: spec #88, the picture flag.
     expect(response.json()).toMatchObject({ hasPicture: true });
   });
 
@@ -380,7 +392,9 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: ADR 0017, a product with "cannot be opened" gets no open.
     expect(response.json()).toMatchObject({ canBeOpened: false });
   });
 
@@ -404,8 +418,11 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a 404 for an id in the path that names nothing.
     expect(response.statusCode).toBe(404);
+    // Source: ADR 0014, an error has the type application/problem+json.
     expect(response.headers['content-type']).toBe('application/problem+json');
+    // Source: spec #88, the type /problems/not-found.
     expect(response.json()).toMatchObject({
       instance: '/products/299',
       status: 404,
@@ -424,8 +441,11 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a 400 for a path id that fails the schema.
     expect(response.statusCode).toBe(400);
+    // Source: ADR 0014, an error has the type application/problem+json.
     expect(response.headers['content-type']).toBe('application/problem+json');
+    // Source: spec #88, the validation problem with one entry per failure.
     expect(response.json()).toMatchObject({
       errors: [{ path: 'id' }],
       instance: '/products/cola',
@@ -445,7 +465,9 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a 400 for a query that fails the schema.
     expect(response.statusCode).toBe(400);
+    // Source: ADR 0014, an unknown field is one entry "unknown field".
     expect(response.json()).toMatchObject({
       errors: [{ message: 'unknown field', path: 'stock' }],
       instance: '/products/201',
@@ -473,8 +495,11 @@ describe('the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a 502 when Grocy answers 500.
     expect(response.statusCode).toBe(502);
+    // Source: ADR 0014, an error has the type application/problem+json.
     expect(response.headers['content-type']).toBe('application/problem+json');
+    // Source: spec #88, the type of a 502; ADR 0014, instance is the path.
     expect(response.json()).toMatchObject({
       instance: '/products/201',
       status: 502,

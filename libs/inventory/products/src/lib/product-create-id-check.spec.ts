@@ -58,8 +58,11 @@ describe('the id check of the product create', () => {
       });
 
       // Assert
+      // Source: ADR 0014, a 422 for an id in the body that names nothing.
       expect(response.statusCode).toBe(422);
+      // Source: ADR 0014, an error has the type application/problem+json.
       expect(response.headers['content-type']).toBe('application/problem+json');
+      // Source: spec #88, the type /problems/unknown-id.
       expect(response.json()).toMatchObject({
         instance: '/products',
         status: 422,

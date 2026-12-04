@@ -122,8 +122,11 @@ describe('the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a create answers 201.
     expect(response.statusCode).toBe(201);
+    // Source: ADR 0014, a create has a Location header with the path.
     expect(response.headers.location).toBe('/products/212');
+    // Source: spec #88, the product resource; spec #140, the consume facts.
     expect(response.json()).toStrictEqual({
       canBeOpened: true,
       consumeLocationId: null,
@@ -203,7 +206,9 @@ describe('the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a create answers 201.
     expect(response.statusCode).toBe(201);
+    // Source: spec #88 and its Grocy research, the form fields in Grocy.
     expect(grocyCreate.body).toStrictEqual({
       default_best_before_days: 540,
       description: 'Baked beans in tomato sauce',
@@ -264,8 +269,11 @@ describe('the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a create answers 201.
     expect(response.statusCode).toBe(201);
+    // Source: ADR 0014, an absent optional field in a POST body is unset.
     expect(grocyCreate.body).not.toHaveProperty('description');
+    // Source: ADR 0014, an absent optional field in a POST body is unset.
     expect(grocyCreate.body).not.toHaveProperty('product_group_id');
   });
 
@@ -303,8 +311,11 @@ describe('the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a 422 when Grocy refuses with a 400.
     expect(response.statusCode).toBe(422);
+    // Source: ADR 0014, an error has the type application/problem+json.
     expect(response.headers['content-type']).toBe('application/problem+json');
+    // Source: spec #88, the type /problems/grocy-refused with the Grocy message.
     expect(response.json()).toMatchObject({
       detail:
         'SQLSTATE[23000]: Integrity constraint violation: 19 UNIQUE constraint failed: products.name',
@@ -351,8 +362,11 @@ describe('the product create', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a 502 when Grocy answers 500.
     expect(response.statusCode).toBe(502);
+    // Source: ADR 0014, an error has the type application/problem+json.
     expect(response.headers['content-type']).toBe('application/problem+json');
+    // Source: spec #88, the type of a 502; ADR 0014, instance is the path.
     expect(response.json()).toMatchObject({
       instance: '/products',
       status: 502,

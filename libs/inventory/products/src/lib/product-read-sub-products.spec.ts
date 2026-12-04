@@ -79,7 +79,9 @@ describe('the sub-product stock of the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: spec #88, the own stock; spec #140, the sub-product stock.
     expect(response.json()).toMatchObject({
       isParent: true,
       stockAmount: 1,
@@ -164,8 +166,10 @@ describe('the sub-product stock of the product read', () => {
     });
 
     // Assert
-    // 3 Bottle are 1.5 Litre.
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: the Grocy consume research of ADR 0017. No spec gives it.
+    // 3 Bottle are 1.5 Litre.
     expect(response.json()).toMatchObject({
       subProductStockEntries: [{ amount: 1.5, id: 523, productId: 209 }],
     });
@@ -218,7 +222,9 @@ describe('the sub-product stock of the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: the Grocy consume research of ADR 0017. No spec gives it.
     expect(response.json()).toMatchObject({
       subProductStockEntries: [{ amount: 3, id: 523, productId: 209 }],
     });
@@ -265,7 +271,9 @@ describe('the sub-product stock of the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: ADR 0017, a product with "cannot be opened" gets no open.
     expect(response.json()).toMatchObject({
       canBeOpened: true,
       subProductStockEntries: [{ canBeOpened: false, id: 522 }],
@@ -314,7 +322,9 @@ describe('the sub-product stock of the product read', () => {
     });
 
     // Assert
+    // Source: ADR 0014, a read answers 200.
     expect(response.statusCode).toBe(200);
+    // Source: ADR 0017, a tare weight product gets no open.
     expect(response.json()).toMatchObject({
       subProductStockEntries: [{ canBeOpened: false, id: 522 }],
     });

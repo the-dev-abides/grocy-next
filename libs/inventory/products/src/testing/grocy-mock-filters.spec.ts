@@ -22,6 +22,7 @@ describe('the row filter of the Grocy mock', () => {
     const response = answer({ request: new Request(ROWS_URL) });
 
     // Assert
+    // Source: implied requirement 1, the Grocy OpenAPI: no query[] filter.
     expect(await response.json()).toStrictEqual([pantry, garage]);
   });
 
@@ -37,6 +38,7 @@ describe('the row filter of the Grocy mock', () => {
     });
 
     // Assert
+    // Source: implied requirement 1, the Grocy OpenAPI query[] filter.
     expect(await response.json()).toStrictEqual([pantry]);
   });
 
@@ -63,6 +65,7 @@ describe('the row filter of the Grocy mock', () => {
     });
 
     // Assert
+    // Source: implied requirement 1, the Grocy OpenAPI query[] filter list.
     expect(await response.json()).toStrictEqual([freezer]);
   });
 
@@ -77,6 +80,7 @@ describe('the row filter of the Grocy mock', () => {
     });
 
     // Assert
+    // No source gives this value. The Grocy OpenAPI needs a valid field.
     expect(await response.json()).toStrictEqual([]);
   });
 });
@@ -94,6 +98,7 @@ describe('the stock entries filter of the Grocy mock', () => {
     });
 
     // Assert
+    // Source: implied requirement 1, the Grocy OpenAPI include_sub_products.
     expect(await response.json()).toStrictEqual([own, sub]);
   });
 
@@ -107,6 +112,7 @@ describe('the stock entries filter of the Grocy mock', () => {
     const response = answer({ request: new Request(ENTRIES_URL) });
 
     // Assert
+    // Source: implied requirement 1, the Grocy OpenAPI include_sub_products.
     expect(await response.json()).toStrictEqual([own]);
   });
 
@@ -122,6 +128,7 @@ describe('the stock entries filter of the Grocy mock', () => {
     });
 
     // Assert
+    // Source: implied requirement 1, the Grocy OpenAPI include_sub_products.
     expect(await response.json()).toStrictEqual([own]);
   });
 });

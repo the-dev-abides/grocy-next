@@ -72,7 +72,9 @@ describe.each(LISTS)(
       const response = await inject(express, { method: 'GET', url: route });
 
       // Assert
+      // Source: ADR 0014, a read answers 200.
       expect(response.statusCode).toBe(200);
+      // Source: spec #88, the active rows of the table as items of id and name.
       expect(response.json()).toStrictEqual({
         items: [
           { id: firstId, name: 'First row' },
@@ -95,8 +97,11 @@ describe.each(LISTS)(
       const response = await inject(express, { method: 'GET', url: route });
 
       // Assert
+      // Source: ADR 0014, a 502 when Grocy answers 500.
       expect(response.statusCode).toBe(502);
+      // Source: ADR 0014, an error has the type application/problem+json.
       expect(response.headers['content-type']).toBe('application/problem+json');
+      // Source: spec #88, the type of a 502; ADR 0014, instance is the path.
       expect(response.json()).toMatchObject({
         instance: route,
         status: 502,
@@ -115,8 +120,11 @@ describe.each(LISTS)(
       });
 
       // Assert
+      // Source: ADR 0014, a 400 for a query that fails the schema.
       expect(response.statusCode).toBe(400);
+      // Source: ADR 0014, an error has the type application/problem+json.
       expect(response.headers['content-type']).toBe('application/problem+json');
+      // Source: ADR 0014, an unknown field is one entry "unknown field".
       expect(response.json()).toMatchObject({
         errors: [{ message: 'unknown field', path: 'name' }],
         instance: route,
