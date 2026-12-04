@@ -99,7 +99,7 @@ describe('the conversion factor of the product create', () => {
     });
   });
 
-  it('writes no product conversion when a household conversion resolves the two units', async () => {
+  it('gives the product the factor of the household conversion that resolves the two units', async () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
     const quantityUnits = [
@@ -129,7 +129,8 @@ describe('the conversion factor of the product create', () => {
       qu_conversion_factor_purchase_to_stock: 1000,
     });
     // The test declares no write to the conversions of Grocy. A write is then
-    // a Grocy call that the test did not declare, and it fails the test.
+    // a Grocy call that the test did not declare. The shared setup in
+    // `test-app.ts` records that call and fails the test after it ends.
     grocy.use(
       http.get(GROCY_URLS.locations, answerRows(locations)),
       http.get(GROCY_URLS.productGroups, answerRows([])),
