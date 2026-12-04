@@ -82,7 +82,8 @@ describe('the product list page', () => {
     renderProductsPage();
 
     // Assert
-    // Source: test suite plan step 5. No source gives the text.
+    // The test suite plan names this behaviour. No requirement or spec gives
+    // the text.
     expect(screen.getByText('The product list loads.')).toBeVisible();
   });
 
@@ -100,7 +101,8 @@ describe('the product list page', () => {
 
     // Assert
     await screen.findByRole('listitem');
-    // Source: test suite plan step 5. No source gives the text.
+    // The test suite plan names this behaviour. No requirement or spec gives
+    // the text.
     expect(screen.queryByText('The product list loads.')).toBeNull();
   });
 
@@ -124,7 +126,8 @@ describe('the product list page', () => {
 
     // Assert
     const alert = await screen.findByRole('alert');
-    // Source: test suite plan step 5. No source gives the text.
+    // The test suite plan names this behaviour. No requirement or spec gives
+    // the text.
     expect(alert.textContent).toBe(
       'The product list did not load. Check that the API runs and that Grocy answers.',
     );
@@ -139,7 +142,8 @@ describe('the product list page', () => {
     renderProductsPage();
 
     // Assert
-    // Source: test suite plan step 5. No source gives the text.
+    // The test suite plan names this behaviour. No requirement or spec gives
+    // the text.
     expect(await screen.findByText('Grocy has no products.')).toBeVisible();
   });
 });
