@@ -129,6 +129,7 @@ describe('the product list', () => {
 
     // Assert
     expect(response.statusCode).toBe(502);
+    expect(response.headers['content-type']).toBe('application/problem+json');
     expect(response.json()).toMatchObject({
       instance: '/products',
       status: 502,
