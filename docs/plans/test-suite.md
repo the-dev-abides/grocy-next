@@ -68,7 +68,10 @@ The reason for the limits: an agent uses the easy option. Without the limits, an
 
 The trigger for a proposal is a measured gap. The mutation testing report shows changes to a rule module that no test finds, and the tests through the public interface need many slow cases to find them.
 
-The approved files: none.
+The approved files:
+
+- `libs/inventory/review-queue/src/lib/code-forms.spec.ts`: the code forms rule.
+- `apps/web/src/app/review-queue/purchase-unit-proposal.spec.ts`: the purchase unit proposal.
 
 ## The rules for a storage test
 
@@ -136,6 +139,7 @@ The setup:
 4. The setup creates one MSW server with `setupServer()` from `msw/node`. It starts the server before the tests with `onUnhandledFrame: 'error'`, so a Grocy call that no test declared gets a network error and never reaches the real network. The setup records each such call. After each test, it resets the handlers, and it fails the test if the record is not empty. It closes the server after the tests.
 5. The setup returns a function that starts a new app for each test: `NestFactory.create` with a test module that imports `NextApiModule` and `ProductsModule` from the library's `index.ts`, then `app.init()`. The setup closes the app after the test.
 6. The builders of the fake Grocy rows are in `libs/inventory/products/src/testing/grocy/grocy-rows.ts`. Each builder returns a type from the generated Grocy types.
+7. Each Grocy table has its own range of ids in the fake rows, for example 1 to 99 for the locations and 300 to 399 for the quantity units. An id then names one table only, and a test fails when the code checks an id against the wrong table. The builders file holds the list of the ranges.
 
 The tests:
 
@@ -156,8 +160,8 @@ The file is `apps/web/src/app/stock/products-page.spec.tsx`. It tests the produc
 
 The setup:
 
-1. The packages: `@testing-library/react` and `@testing-library/dom`, each at its latest stable version that the release age rule of the repo allows. `msw` is already there from the library exemplar. `@testing-library/user-event` comes with the first test that has a user action.
-2. The spec file creates one MSW server with `setupServer()` from `msw/node`, with `onUnhandledFrame: 'error'`. It resets the handlers after each test. It records each call that no test declared, and it fails the test if the record is not empty. This check runs in `onTestFinished`, after Testing Library removes the page. A check in `afterEach` stops that removal when it throws, and the next test then fails too.
+1. The packages: `@testing-library/react`, `@testing-library/dom`, and `@testing-library/jest-dom`, each at its latest stable version that the release age rule of the repo allows. `@testing-library/jest-dom` gives the check `toBeVisible()`. `msw` is already there from the library exemplar. `@testing-library/user-event` comes with the first test that has a user action.
+2. The shared setup is in `apps/web/src/testing/next-api-mock.ts`. Each spec file calls `setUpNextApiMock()` one time. The setup creates one MSW server with `setupServer()` from `msw/node`, with `onUnhandledFrame: 'error'`. It resets the handlers after each test. It records each call that no test declared, and it fails the test if the record is not empty. This check runs in `onTestFinished`, after Testing Library removes the page. A check in `afterEach` stops that removal when it throws, and the next test then fails too.
 3. Each test renders the page, `ProductsPage`, inside a Redux `Provider` with a new store. The function `setupStore` in `apps/web/src/app/store.ts` makes the store. The app calls the same function one time at its start. The page uses no router and no shell, so the test starts neither. A test of a page that uses the router also renders the page inside `MemoryRouter`.
 4. Each MSW handler answers with the types of the generated API file, `apps/web/src/app/api/next-api.ts`.
 5. The setup file `apps/web/src/test-setup.ts` replaces the `Request` class of Node. Node cannot read a URL that has no host, for example `/api/v2/products`. The replacement adds the host of the test page.
@@ -256,7 +260,7 @@ I merge the branches of the agents into the working branch, one at a time. The l
 
 ### Step 14: the old spec files
 
-`code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts` test internal modules directly. The maintainer checks each one against the conditions of the exception for a pure rule function. A file that the maintainer approves stays. Each other file goes when the integration tests cover its paths.
+`code-forms.spec.ts`, `lookup-options.spec.ts`, and `purchase-unit-proposal.spec.ts` test internal modules directly. The maintainer approved `code-forms.spec.ts` and `purchase-unit-proposal.spec.ts` as exceptions for a pure rule function. The two files stay. `lookup-options.spec.ts` reads configuration, so it is no exception. It goes when the integration tests cover its paths.
 
 ## What this plan does not do
 
