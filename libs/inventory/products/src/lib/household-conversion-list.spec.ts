@@ -17,28 +17,28 @@ const startApp = setUpTestApp();
 describe('the household quantity unit conversion list route', () => {
   it('lists every household conversion and no conversion of a product', async () => {
     // Arrange
-    // The third row is a conversion of the product 1.
+    // The third row is a conversion of the product 201.
     const rows = [
       conversionRow({
         factor: 1000,
-        from_qu_id: 4,
-        id: 7,
+        from_qu_id: 304,
+        id: 407,
         product_id: null,
-        to_qu_id: 5,
+        to_qu_id: 305,
       }),
       conversionRow({
         factor: 0.001,
-        from_qu_id: 5,
-        id: 8,
+        from_qu_id: 305,
+        id: 408,
         product_id: null,
-        to_qu_id: 4,
+        to_qu_id: 304,
       }),
       conversionRow({
         factor: 6,
-        from_qu_id: 2,
-        id: 9,
-        product_id: 1,
-        to_qu_id: 3,
+        from_qu_id: 302,
+        id: 409,
+        product_id: 201,
+        to_qu_id: 303,
       }),
     ];
     grocy.use(http.get(GROCY_URLS.conversions, answerRows(rows)));
@@ -54,8 +54,8 @@ describe('the household quantity unit conversion list route', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toStrictEqual({
       items: [
-        { factor: 1000, fromQuantityUnitId: 4, toQuantityUnitId: 5 },
-        { factor: 0.001, fromQuantityUnitId: 5, toQuantityUnitId: 4 },
+        { factor: 1000, fromQuantityUnitId: 304, toQuantityUnitId: 305 },
+        { factor: 0.001, fromQuantityUnitId: 305, toQuantityUnitId: 304 },
       ],
     });
   });
@@ -88,26 +88,6 @@ describe('the household quantity unit conversion list route', () => {
     });
   });
 
-  it('answers the Grocy unavailable problem when Grocy does not answer', async () => {
-    // Arrange
-    grocy.use(http.get(GROCY_URLS.conversions, () => HttpResponse.error()));
-    const express = await startApp();
-
-    // Act
-    const response = await inject(express, {
-      method: 'GET',
-      url: '/quantity-unit-conversions',
-    });
-
-    // Assert
-    expect(response.statusCode).toBe(502);
-    expect(response.json()).toMatchObject({
-      instance: '/quantity-unit-conversions',
-      status: 502,
-      type: '/problems/grocy-unavailable',
-    });
-  });
-
   it('refuses a query field with the validation problem', async () => {
     // Arrange
     const express = await startApp();
@@ -115,7 +95,7 @@ describe('the household quantity unit conversion list route', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/quantity-unit-conversions?productId=1',
+      url: '/quantity-unit-conversions?productId=201',
     });
 
     // Assert

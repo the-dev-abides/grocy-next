@@ -23,19 +23,19 @@ describe('the product list', () => {
       productRow({
         active: 1,
         description: 'Soft drink',
-        id: 1,
+        id: 201,
         name: 'Coca-Cola Original 330 ml',
       }),
       productRow({
         active: 1,
         description: null,
-        id: 2,
+        id: 202,
         name: 'Philadelphia Original 150 g',
       }),
       productRow({
         active: 0,
         description: null,
-        id: 3,
+        id: 203,
         name: 'Fanta Orange 330 ml',
       }),
     ];
@@ -49,8 +49,12 @@ describe('the product list', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toStrictEqual({
       items: [
-        { description: 'Soft drink', id: 1, name: 'Coca-Cola Original 330 ml' },
-        { description: null, id: 2, name: 'Philadelphia Original 150 g' },
+        {
+          description: 'Soft drink',
+          id: 201,
+          name: 'Coca-Cola Original 330 ml',
+        },
+        { description: null, id: 202, name: 'Philadelphia Original 150 g' },
       ],
     });
   });

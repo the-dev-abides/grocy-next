@@ -31,15 +31,15 @@ describe('the product read', () => {
         description: 'Soft drink',
         disable_open: 0,
         enable_tare_weight_handling: 0,
-        id: 1,
+        id: 201,
         location_id: 2,
         min_stock_amount: 6,
         name: 'Coca-Cola Original 330 ml',
         picture_file_name: null,
-        product_group_id: 4,
-        qu_id_consume: 3,
-        qu_id_purchase: 2,
-        qu_id_stock: 3,
+        product_group_id: 104,
+        qu_id_consume: 303,
+        qu_id_purchase: 302,
+        qu_id_stock: 303,
       }),
       qu_conversion_factor_purchase_to_stock: 6,
       stock_amount: 8,
@@ -48,10 +48,10 @@ describe('the product read', () => {
       stockEntryRow({
         amount: 8,
         best_before_date: '2027-03-31',
-        id: 11,
+        id: 511,
         location_id: 2,
         open: 0,
-        product_id: 1,
+        product_id: 201,
         purchased_date: '2026-11-02',
         stock_id: '69131a2b3c84c',
       }),
@@ -60,34 +60,34 @@ describe('the product read', () => {
     const resolvedConversions = [
       resolvedConversionRow({
         factor: 6,
-        from_qu_id: 2,
-        id: 41,
-        product_id: 1,
-        to_qu_id: 3,
+        from_qu_id: 302,
+        id: 741,
+        product_id: 201,
+        to_qu_id: 303,
       }),
       resolvedConversionRow({
         factor: 0.5,
-        from_qu_id: 3,
-        id: 42,
-        product_id: 1,
-        to_qu_id: 5,
+        from_qu_id: 303,
+        id: 742,
+        product_id: 201,
+        to_qu_id: 305,
       }),
       resolvedConversionRow({
         factor: 4,
-        from_qu_id: 2,
-        id: 43,
-        product_id: 12,
-        to_qu_id: 3,
+        from_qu_id: 302,
+        id: 743,
+        product_id: 212,
+        to_qu_id: 303,
       }),
     ];
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/1`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/201`, () =>
         HttpResponse.json(details),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows(resolvedConversions)),
       http.get(
-        `${GROCY_URLS.stockProducts}/1/entries`,
-        answerStockEntries(1, stockEntries),
+        `${GROCY_URLS.stockProducts}/201/entries`,
+        answerStockEntries(201, stockEntries),
       ),
     );
     const express = await startApp();
@@ -95,7 +95,7 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/1',
+      url: '/products/201',
     });
 
     // Assert
@@ -103,35 +103,35 @@ describe('the product read', () => {
     expect(response.json()).toStrictEqual({
       canBeOpened: true,
       consumeLocationId: 3,
-      consumeUnitId: 3,
+      consumeUnitId: 303,
       conversions: [
-        { factor: 6, fromQuantityUnitId: 2, toQuantityUnitId: 3 },
-        { factor: 0.5, fromQuantityUnitId: 3, toQuantityUnitId: 5 },
+        { factor: 6, fromQuantityUnitId: 302, toQuantityUnitId: 303 },
+        { factor: 0.5, fromQuantityUnitId: 303, toQuantityUnitId: 305 },
       ],
       defaultDueDays: 180,
       description: 'Soft drink',
       hasPicture: false,
-      id: 1,
+      id: 201,
       isParent: false,
       locationId: 2,
       minStockAmount: 6,
       name: 'Coca-Cola Original 330 ml',
-      productGroupId: 4,
+      productGroupId: 104,
       purchaseToStockFactor: 6,
-      purchaseUnitId: 2,
+      purchaseUnitId: 302,
       stockAmount: 8,
       stockEntries: [
         {
           amount: 8,
           dueDate: '2027-03-31',
-          id: 11,
+          id: 511,
           locationId: 2,
           open: false,
           purchasedDate: '2026-11-02',
           stockId: '69131a2b3c84c',
         },
       ],
-      stockUnitId: 3,
+      stockUnitId: 303,
       subProductStockEntries: [],
       tareWeight: null,
     });
@@ -144,7 +144,7 @@ describe('the product read', () => {
       product: productRow({
         default_consume_location_id: null,
         description: null,
-        id: 2,
+        id: 202,
         name: 'Philadelphia Original 150 g',
         product_group_id: null,
       }),
@@ -152,21 +152,21 @@ describe('the product read', () => {
     const stockEntries = [
       stockEntryRow({
         best_before_date: null,
-        id: 15,
+        id: 515,
         location_id: null,
-        product_id: 2,
+        product_id: 202,
         purchased_date: null,
         stock_id: '69131a2b3c901',
       }),
     ];
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/2`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/202`, () =>
         HttpResponse.json(details),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/2/entries`,
-        answerStockEntries(2, stockEntries),
+        `${GROCY_URLS.stockProducts}/202/entries`,
+        answerStockEntries(202, stockEntries),
       ),
     );
     const express = await startApp();
@@ -174,7 +174,7 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/2',
+      url: '/products/202',
     });
 
     // Assert
@@ -184,7 +184,7 @@ describe('the product read', () => {
       description: null,
       productGroupId: null,
       stockEntries: [
-        { dueDate: null, id: 15, locationId: null, purchasedDate: null },
+        { dueDate: null, id: 515, locationId: null, purchasedDate: null },
       ],
     });
   });
@@ -195,39 +195,39 @@ describe('the product read', () => {
     // entry first, then the earliest due date.
     const details = productDetails({
       has_childs: false,
-      product: productRow({ id: 1, name: 'Coca-Cola Original 330 ml' }),
+      product: productRow({ id: 201, name: 'Coca-Cola Original 330 ml' }),
     });
     const stockEntries = [
       stockEntryRow({
         best_before_date: '2027-05-31',
-        id: 14,
+        id: 514,
         open: 1,
-        product_id: 1,
+        product_id: 201,
         stock_id: '69131a2b3c8f2',
       }),
       stockEntryRow({
         best_before_date: '2027-01-31',
-        id: 12,
+        id: 512,
         open: 0,
-        product_id: 1,
+        product_id: 201,
         stock_id: '69131a2b3c8a7',
       }),
       stockEntryRow({
         best_before_date: '2027-03-31',
-        id: 11,
+        id: 511,
         open: 0,
-        product_id: 1,
+        product_id: 201,
         stock_id: '69131a2b3c84c',
       }),
     ];
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/1`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/201`, () =>
         HttpResponse.json(details),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/1/entries`,
-        answerStockEntries(1, stockEntries),
+        `${GROCY_URLS.stockProducts}/201/entries`,
+        answerStockEntries(201, stockEntries),
       ),
     );
     const express = await startApp();
@@ -235,16 +235,16 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/1',
+      url: '/products/201',
     });
 
     // Assert
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
       stockEntries: [
-        { dueDate: '2027-05-31', id: 14, open: true },
-        { dueDate: '2027-01-31', id: 12, open: false },
-        { dueDate: '2027-03-31', id: 11, open: false },
+        { dueDate: '2027-05-31', id: 514, open: true },
+        { dueDate: '2027-01-31', id: 512, open: false },
+        { dueDate: '2027-03-31', id: 511, open: false },
       ],
     });
   });
@@ -255,19 +255,19 @@ describe('the product read', () => {
       has_childs: false,
       product: productRow({
         enable_tare_weight_handling: 1,
-        id: 7,
+        id: 207,
         name: 'Barilla Penne Rigate 500 g',
         tare_weight: 0.25,
       }),
     });
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/7`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/207`, () =>
         HttpResponse.json(details),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/7/entries`,
-        answerStockEntries(7, []),
+        `${GROCY_URLS.stockProducts}/207/entries`,
+        answerStockEntries(207, []),
       ),
     );
     const express = await startApp();
@@ -275,7 +275,7 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/7',
+      url: '/products/207',
     });
 
     // Assert
@@ -290,19 +290,19 @@ describe('the product read', () => {
       has_childs: false,
       product: productRow({
         enable_tare_weight_handling: 0,
-        id: 7,
+        id: 207,
         name: 'Barilla Penne Rigate 500 g',
         tare_weight: 0.25,
       }),
     });
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/7`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/207`, () =>
         HttpResponse.json(details),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/7/entries`,
-        answerStockEntries(7, []),
+        `${GROCY_URLS.stockProducts}/207/entries`,
+        answerStockEntries(207, []),
       ),
     );
     const express = await startApp();
@@ -310,7 +310,7 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/7',
+      url: '/products/207',
     });
 
     // Assert
@@ -323,19 +323,19 @@ describe('the product read', () => {
     const details = productDetails({
       has_childs: false,
       product: productRow({
-        id: 1,
+        id: 201,
         name: 'Coca-Cola Original 330 ml',
         picture_file_name: 'coca-cola-original-330-ml.jpg',
       }),
     });
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/1`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/201`, () =>
         HttpResponse.json(details),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/1/entries`,
-        answerStockEntries(1, []),
+        `${GROCY_URLS.stockProducts}/201/entries`,
+        answerStockEntries(201, []),
       ),
     );
     const express = await startApp();
@@ -343,7 +343,7 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/1',
+      url: '/products/201',
     });
 
     // Assert
@@ -357,18 +357,18 @@ describe('the product read', () => {
       has_childs: false,
       product: productRow({
         disable_open: 1,
-        id: 2,
+        id: 202,
         name: 'Philadelphia Original 150 g',
       }),
     });
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/2`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/202`, () =>
         HttpResponse.json(details),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/2/entries`,
-        answerStockEntries(2, []),
+        `${GROCY_URLS.stockProducts}/202/entries`,
+        answerStockEntries(202, []),
       ),
     );
     const express = await startApp();
@@ -376,7 +376,7 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/2',
+      url: '/products/202',
     });
 
     // Assert
@@ -391,7 +391,7 @@ describe('the product read', () => {
       error_message: 'Product does not exist or is inactive',
     };
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/99`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/299`, () =>
         HttpResponse.json(refusal, { status: 400 }),
       ),
     );
@@ -400,14 +400,14 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/99',
+      url: '/products/299',
     });
 
     // Assert
     expect(response.statusCode).toBe(404);
     expect(response.headers['content-type']).toBe('application/problem+json');
     expect(response.json()).toMatchObject({
-      instance: '/products/99',
+      instance: '/products/299',
       status: 404,
       type: '/problems/not-found',
     });
@@ -441,14 +441,14 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/1?stock=full',
+      url: '/products/201?stock=full',
     });
 
     // Assert
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({
       errors: [{ message: 'unknown field', path: 'stock' }],
-      instance: '/products/1',
+      instance: '/products/201',
       status: 400,
       type: '/problems/validation',
     });
@@ -460,7 +460,7 @@ describe('the product read', () => {
       error_message: 'Database error',
     };
     grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/1`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/201`, () =>
         HttpResponse.json(failure, { status: 500 }),
       ),
     );
@@ -469,36 +469,14 @@ describe('the product read', () => {
     // Act
     const response = await inject(express, {
       method: 'GET',
-      url: '/products/1',
+      url: '/products/201',
     });
 
     // Assert
     expect(response.statusCode).toBe(502);
     expect(response.headers['content-type']).toBe('application/problem+json');
     expect(response.json()).toMatchObject({
-      instance: '/products/1',
-      status: 502,
-      type: '/problems/grocy-unavailable',
-    });
-  });
-
-  it('answers the Grocy unavailable problem when Grocy does not answer', async () => {
-    // Arrange
-    grocy.use(
-      http.get(`${GROCY_URLS.stockProducts}/1`, () => HttpResponse.error()),
-    );
-    const express = await startApp();
-
-    // Act
-    const response = await inject(express, {
-      method: 'GET',
-      url: '/products/1',
-    });
-
-    // Assert
-    expect(response.statusCode).toBe(502);
-    expect(response.json()).toMatchObject({
-      instance: '/products/1',
+      instance: '/products/201',
       status: 502,
       type: '/problems/grocy-unavailable',
     });

@@ -17,22 +17,24 @@ import {
 const startApp = setUpTestApp();
 
 describe('the id check of the product create', () => {
+  // Each unknown id is in the id range of its table, and no row of the
+  // household has it.
   it.each([
-    { field: 'locationId', thing: 'location' },
-    { field: 'productGroupId', thing: 'product group' },
-    { field: 'stockUnitId', thing: 'stock unit' },
-    { field: 'purchaseUnitId', thing: 'purchase unit' },
+    { field: 'locationId', thing: 'location', unknownId: 99 },
+    { field: 'productGroupId', thing: 'product group', unknownId: 199 },
+    { field: 'stockUnitId', thing: 'stock unit', unknownId: 399 },
+    { field: 'purchaseUnitId', thing: 'purchase unit', unknownId: 399 },
   ])(
     'answers the unknown-id problem when the $thing of the form names nothing in Grocy',
-    async ({ field }) => {
+    async ({ field, unknownId }) => {
       // Arrange
       const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
       const productGroups = [
-        productGroupRow({ active: 1, id: 3, name: 'Canned food' }),
+        productGroupRow({ active: 1, id: 103, name: 'Canned food' }),
       ];
       const quantityUnits = [
-        quantityUnitRow({ active: 1, id: 2, name: 'Pack' }),
-        quantityUnitRow({ active: 1, id: 3, name: 'Can' }),
+        quantityUnitRow({ active: 1, id: 302, name: 'Pack' }),
+        quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
       ];
       grocy.use(
         http.get(GROCY_URLS.locations, answerRows(locations)),
@@ -42,17 +44,15 @@ describe('the id check of the product create', () => {
       const express = await startApp();
 
       // Act
-      // No row of the household has the id 99.
       const response = await inject(express, {
         method: 'POST',
         payload: {
           locationId: 2,
           name: 'Heinz Beanz 4 x 415 g',
-          productGroupId: 3,
-          purchaseToStockFactor: 4,
-          purchaseUnitId: 2,
-          stockUnitId: 3,
-          [field]: 99,
+          productGroupId: 103,
+          purchaseUnitId: 302,
+          stockUnitId: 303,
+          [field]: unknownId,
         },
         url: '/products',
       });

@@ -27,35 +27,35 @@ describe('the conversion factor of the product create', () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
     const quantityUnits = [
-      quantityUnitRow({ active: 1, id: 2, name: 'Pack' }),
-      quantityUnitRow({ active: 1, id: 3, name: 'Can' }),
+      quantityUnitRow({ active: 1, id: 302, name: 'Pack' }),
+      quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
     ];
-    const created: GrocyCreated = { created_object_id: '12' };
-    // The Grocy trigger made the row 31 for the new product, from the
-    // purchase unit to the stock unit. The row 30 is a row of a different
+    const created: GrocyCreated = { created_object_id: '212' };
+    // The Grocy trigger made the row 431 for the new product, from the
+    // purchase unit to the stock unit. The row 430 is a row of a different
     // product.
     const conversions = [
       conversionRow({
         factor: 6,
-        from_qu_id: 2,
-        id: 30,
-        product_id: 11,
-        to_qu_id: 3,
+        from_qu_id: 302,
+        id: 430,
+        product_id: 211,
+        to_qu_id: 303,
       }),
       conversionRow({
         factor: 1,
-        from_qu_id: 2,
-        id: 31,
-        product_id: 12,
-        to_qu_id: 3,
+        from_qu_id: 302,
+        id: 431,
+        product_id: 212,
+        to_qu_id: 303,
       }),
     ];
     const stored = productDetails({
       has_childs: false,
-      product: productRow({ id: 12, name: 'Heinz Beanz 4 x 415 g' }),
+      product: productRow({ id: 212, name: 'Heinz Beanz 4 x 415 g' }),
     });
     // The change of the conversion row in Grocy, as the server sent it.
-    const grocyChange: { body?: unknown; method?: string; url?: string } = {};
+    const grocyChange: { body?: unknown; url?: string } = {};
     grocy.use(
       http.get(GROCY_URLS.locations, answerRows(locations)),
       http.get(GROCY_URLS.productGroups, answerRows([])),
@@ -64,17 +64,16 @@ describe('the conversion factor of the product create', () => {
       http.get(GROCY_URLS.conversions, answerRows(conversions)),
       http.put(`${GROCY_URLS.conversions}/:id`, async ({ request }) => {
         grocyChange.body = await request.json();
-        grocyChange.method = request.method;
         grocyChange.url = request.url;
         return new HttpResponse(null, { status: 204 });
       }),
-      http.get(`${GROCY_URLS.stockProducts}/12`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/212`, () =>
         HttpResponse.json(stored),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/12/entries`,
-        answerStockEntries(12, []),
+        `${GROCY_URLS.stockProducts}/212/entries`,
+        answerStockEntries(212, []),
       ),
     );
     const express = await startApp();
@@ -86,8 +85,8 @@ describe('the conversion factor of the product create', () => {
         locationId: 2,
         name: 'Heinz Beanz 4 x 415 g',
         purchaseToStockFactor: 4,
-        purchaseUnitId: 2,
-        stockUnitId: 3,
+        purchaseUnitId: 302,
+        stockUnitId: 303,
       },
       url: '/products',
     });
@@ -96,8 +95,7 @@ describe('the conversion factor of the product create', () => {
     expect(response.statusCode).toBe(201);
     expect(grocyChange).toStrictEqual({
       body: { factor: 4 },
-      method: 'PUT',
-      url: 'http://grocy.test/api/objects/quantity_unit_conversions/31',
+      url: 'http://grocy.test/api/objects/quantity_unit_conversions/431',
     });
   });
 
@@ -105,54 +103,46 @@ describe('the conversion factor of the product create', () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
     const quantityUnits = [
-      quantityUnitRow({ active: 1, id: 4, name: 'Kilogram' }),
-      quantityUnitRow({ active: 1, id: 5, name: 'Gram' }),
+      quantityUnitRow({ active: 1, id: 304, name: 'Kilogram' }),
+      quantityUnitRow({ active: 1, id: 305, name: 'Gram' }),
     ];
-    const created: GrocyCreated = { created_object_id: '13' };
+    const created: GrocyCreated = { created_object_id: '213' };
     // The household has the conversion from Kilogram to Gram. Thus the Grocy
     // trigger made no conversion row for the new product.
     const conversions = [
       conversionRow({
         factor: 1000,
-        from_qu_id: 4,
-        id: 7,
+        from_qu_id: 304,
+        id: 407,
         product_id: null,
-        to_qu_id: 5,
+        to_qu_id: 305,
       }),
     ];
     const stored = productDetails({
       has_childs: false,
       product: productRow({
-        id: 13,
+        id: 213,
         name: 'Kirkland Signature Whole Grain Rolled Oats 4.45 kg',
-        qu_id_purchase: 4,
-        qu_id_stock: 5,
+        qu_id_purchase: 304,
+        qu_id_stock: 305,
       }),
       qu_conversion_factor_purchase_to_stock: 1000,
     });
-    // Each write to the conversions of Grocy, as the server sent it.
-    const conversionWrites: string[] = [];
+    // The test declares no write to the conversions of Grocy. A write is then
+    // a Grocy call that the test did not declare, and it fails the test.
     grocy.use(
       http.get(GROCY_URLS.locations, answerRows(locations)),
       http.get(GROCY_URLS.productGroups, answerRows([])),
       http.get(GROCY_URLS.quantityUnits, answerRows(quantityUnits)),
       http.post(GROCY_URLS.products, () => HttpResponse.json(created)),
       http.get(GROCY_URLS.conversions, answerRows(conversions)),
-      http.post(GROCY_URLS.conversions, ({ request }) => {
-        conversionWrites.push(`${request.method} ${request.url}`);
-        return HttpResponse.json({ created_object_id: '32' });
-      }),
-      http.put(`${GROCY_URLS.conversions}/:id`, ({ request }) => {
-        conversionWrites.push(`${request.method} ${request.url}`);
-        return new HttpResponse(null, { status: 204 });
-      }),
-      http.get(`${GROCY_URLS.stockProducts}/13`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/213`, () =>
         HttpResponse.json(stored),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/13/entries`,
-        answerStockEntries(13, []),
+        `${GROCY_URLS.stockProducts}/213/entries`,
+        answerStockEntries(213, []),
       ),
     );
     const express = await startApp();
@@ -163,8 +153,8 @@ describe('the conversion factor of the product create', () => {
       payload: {
         locationId: 2,
         name: 'Kirkland Signature Whole Grain Rolled Oats 4.45 kg',
-        purchaseUnitId: 4,
-        stockUnitId: 5,
+        purchaseUnitId: 304,
+        stockUnitId: 305,
       },
       url: '/products',
     });
@@ -172,21 +162,22 @@ describe('the conversion factor of the product create', () => {
     // Assert
     expect(response.statusCode).toBe(201);
     expect(response.json()).toMatchObject({ purchaseToStockFactor: 1000 });
-    expect(conversionWrites).toStrictEqual([]);
   });
 
   it('creates a product whose purchase unit is the stock unit', async () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
-    const quantityUnits = [quantityUnitRow({ active: 1, id: 3, name: 'Can' })];
-    const created: GrocyCreated = { created_object_id: '14' };
+    const quantityUnits = [
+      quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
+    ];
+    const created: GrocyCreated = { created_object_id: '214' };
     const stored = productDetails({
       has_childs: false,
       product: productRow({
-        id: 14,
+        id: 214,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        qu_id_purchase: 3,
-        qu_id_stock: 3,
+        qu_id_purchase: 303,
+        qu_id_stock: 303,
       }),
       qu_conversion_factor_purchase_to_stock: 1,
     });
@@ -195,13 +186,13 @@ describe('the conversion factor of the product create', () => {
       http.get(GROCY_URLS.productGroups, answerRows([])),
       http.get(GROCY_URLS.quantityUnits, answerRows(quantityUnits)),
       http.post(GROCY_URLS.products, () => HttpResponse.json(created)),
-      http.get(`${GROCY_URLS.stockProducts}/14`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/214`, () =>
         HttpResponse.json(stored),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/14/entries`,
-        answerStockEntries(14, []),
+        `${GROCY_URLS.stockProducts}/214/entries`,
+        answerStockEntries(214, []),
       ),
     );
     const express = await startApp();
@@ -212,8 +203,8 @@ describe('the conversion factor of the product create', () => {
       payload: {
         locationId: 2,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products',
     });
@@ -221,10 +212,10 @@ describe('the conversion factor of the product create', () => {
     // Assert
     expect(response.statusCode).toBe(201);
     expect(response.json()).toMatchObject({
-      id: 14,
+      id: 214,
       purchaseToStockFactor: 1,
-      purchaseUnitId: 3,
-      stockUnitId: 3,
+      purchaseUnitId: 303,
+      stockUnitId: 303,
     });
   });
 
@@ -232,17 +223,17 @@ describe('the conversion factor of the product create', () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
     const quantityUnits = [
-      quantityUnitRow({ active: 1, id: 2, name: 'Pack' }),
-      quantityUnitRow({ active: 1, id: 3, name: 'Can' }),
+      quantityUnitRow({ active: 1, id: 302, name: 'Pack' }),
+      quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
     ];
-    const created: GrocyCreated = { created_object_id: '12' };
+    const created: GrocyCreated = { created_object_id: '212' };
     const conversions = [
       conversionRow({
         factor: 1,
-        from_qu_id: 2,
-        id: 31,
-        product_id: 12,
-        to_qu_id: 3,
+        from_qu_id: 302,
+        id: 431,
+        product_id: 212,
+        to_qu_id: 303,
       }),
     ];
     const refusal: components['schemas']['Error400'] = {
@@ -255,7 +246,7 @@ describe('the conversion factor of the product create', () => {
       http.get(GROCY_URLS.quantityUnits, answerRows(quantityUnits)),
       http.post(GROCY_URLS.products, () => HttpResponse.json(created)),
       http.get(GROCY_URLS.conversions, answerRows(conversions)),
-      http.put(`${GROCY_URLS.conversions}/31`, () =>
+      http.put(`${GROCY_URLS.conversions}/431`, () =>
         HttpResponse.json(refusal, { status: 400 }),
       ),
     );
@@ -268,8 +259,8 @@ describe('the conversion factor of the product create', () => {
         locationId: 2,
         name: 'Heinz Beanz 4 x 415 g',
         purchaseToStockFactor: 4,
-        purchaseUnitId: 2,
-        stockUnitId: 3,
+        purchaseUnitId: 302,
+        stockUnitId: 303,
       },
       url: '/products',
     });

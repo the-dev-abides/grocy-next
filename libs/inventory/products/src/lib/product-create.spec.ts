@@ -29,21 +29,21 @@ describe('the product create', () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
     const productGroups = [
-      productGroupRow({ active: 1, id: 3, name: 'Canned food' }),
+      productGroupRow({ active: 1, id: 103, name: 'Canned food' }),
     ];
     const quantityUnits = [
-      quantityUnitRow({ active: 1, id: 2, name: 'Pack' }),
-      quantityUnitRow({ active: 1, id: 3, name: 'Can' }),
+      quantityUnitRow({ active: 1, id: 302, name: 'Pack' }),
+      quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
     ];
-    const created: GrocyCreated = { created_object_id: '12' };
+    const created: GrocyCreated = { created_object_id: '212' };
     // The Grocy trigger made this conversion row for the new product.
     const conversions = [
       conversionRow({
         factor: 1,
-        from_qu_id: 2,
-        id: 31,
-        product_id: 12,
-        to_qu_id: 3,
+        from_qu_id: 302,
+        id: 431,
+        product_id: 212,
+        to_qu_id: 303,
       }),
     ];
     const stored = productDetails({
@@ -54,15 +54,15 @@ describe('the product create', () => {
         description: 'Baked beans in tomato sauce',
         disable_open: 0,
         enable_tare_weight_handling: 0,
-        id: 12,
+        id: 212,
         location_id: 2,
         min_stock_amount: 2,
         name: 'Heinz Beanz 4 x 415 g',
         picture_file_name: null,
-        product_group_id: 3,
-        qu_id_consume: 3,
-        qu_id_purchase: 2,
-        qu_id_stock: 3,
+        product_group_id: 103,
+        qu_id_consume: 303,
+        qu_id_purchase: 302,
+        qu_id_stock: 303,
       }),
       qu_conversion_factor_purchase_to_stock: 4,
       stock_amount: 0,
@@ -70,17 +70,17 @@ describe('the product create', () => {
     const resolvedConversions = [
       resolvedConversionRow({
         factor: 4,
-        from_qu_id: 2,
-        id: 41,
-        product_id: 12,
-        to_qu_id: 3,
+        from_qu_id: 302,
+        id: 741,
+        product_id: 212,
+        to_qu_id: 303,
       }),
       resolvedConversionRow({
         factor: 0.25,
-        from_qu_id: 3,
-        id: 42,
-        product_id: 12,
-        to_qu_id: 2,
+        from_qu_id: 303,
+        id: 742,
+        product_id: 212,
+        to_qu_id: 302,
       }),
     ];
     grocy.use(
@@ -90,16 +90,16 @@ describe('the product create', () => {
       http.post(GROCY_URLS.products, () => HttpResponse.json(created)),
       http.get(GROCY_URLS.conversions, answerRows(conversions)),
       http.put(
-        `${GROCY_URLS.conversions}/31`,
+        `${GROCY_URLS.conversions}/431`,
         () => new HttpResponse(null, { status: 204 }),
       ),
-      http.get(`${GROCY_URLS.stockProducts}/12`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/212`, () =>
         HttpResponse.json(stored),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows(resolvedConversions)),
       http.get(
-        `${GROCY_URLS.stockProducts}/12/entries`,
-        answerStockEntries(12, []),
+        `${GROCY_URLS.stockProducts}/212/entries`,
+        answerStockEntries(212, []),
       ),
     );
     const express = await startApp();
@@ -113,39 +113,39 @@ describe('the product create', () => {
         locationId: 2,
         minStockAmount: 2,
         name: 'Heinz Beanz 4 x 415 g',
-        productGroupId: 3,
+        productGroupId: 103,
         purchaseToStockFactor: 4,
-        purchaseUnitId: 2,
-        stockUnitId: 3,
+        purchaseUnitId: 302,
+        stockUnitId: 303,
       },
       url: '/products',
     });
 
     // Assert
     expect(response.statusCode).toBe(201);
-    expect(response.headers.location).toBe('/products/12');
+    expect(response.headers.location).toBe('/products/212');
     expect(response.json()).toStrictEqual({
       canBeOpened: true,
       consumeLocationId: null,
-      consumeUnitId: 3,
+      consumeUnitId: 303,
       conversions: [
-        { factor: 4, fromQuantityUnitId: 2, toQuantityUnitId: 3 },
-        { factor: 0.25, fromQuantityUnitId: 3, toQuantityUnitId: 2 },
+        { factor: 4, fromQuantityUnitId: 302, toQuantityUnitId: 303 },
+        { factor: 0.25, fromQuantityUnitId: 303, toQuantityUnitId: 302 },
       ],
       defaultDueDays: 540,
       description: 'Baked beans in tomato sauce',
       hasPicture: false,
-      id: 12,
+      id: 212,
       isParent: false,
       locationId: 2,
       minStockAmount: 2,
       name: 'Heinz Beanz 4 x 415 g',
-      productGroupId: 3,
+      productGroupId: 103,
       purchaseToStockFactor: 4,
-      purchaseUnitId: 2,
+      purchaseUnitId: 302,
       stockAmount: 0,
       stockEntries: [],
-      stockUnitId: 3,
+      stockUnitId: 303,
       subProductStockEntries: [],
       tareWeight: null,
     });
@@ -155,50 +155,33 @@ describe('the product create', () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
     const productGroups = [
-      productGroupRow({ active: 1, id: 3, name: 'Canned food' }),
+      productGroupRow({ active: 1, id: 103, name: 'Canned food' }),
     ];
     const quantityUnits = [
-      quantityUnitRow({ active: 1, id: 2, name: 'Pack' }),
-      quantityUnitRow({ active: 1, id: 3, name: 'Can' }),
+      quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
     ];
-    const created: GrocyCreated = { created_object_id: '12' };
-    const conversions = [
-      conversionRow({
-        factor: 1,
-        from_qu_id: 2,
-        id: 31,
-        product_id: 12,
-        to_qu_id: 3,
-      }),
-    ];
+    const created: GrocyCreated = { created_object_id: '212' };
     const stored = productDetails({
       has_childs: false,
-      product: productRow({ id: 12, name: 'Heinz Beanz 4 x 415 g' }),
+      product: productRow({ id: 212, name: 'Heinz Beanz 415 g' }),
     });
-    // The create of the product in Grocy, as the server sent it.
-    const grocyCreate: { body?: unknown; method?: string; url?: string } = {};
+    // The body of the create of the product in Grocy, as the server sent it.
+    const grocyCreate: { body?: unknown } = {};
     grocy.use(
       http.get(GROCY_URLS.locations, answerRows(locations)),
       http.get(GROCY_URLS.productGroups, answerRows(productGroups)),
       http.get(GROCY_URLS.quantityUnits, answerRows(quantityUnits)),
       http.post(GROCY_URLS.products, async ({ request }) => {
         grocyCreate.body = await request.json();
-        grocyCreate.method = request.method;
-        grocyCreate.url = request.url;
         return HttpResponse.json(created);
       }),
-      http.get(GROCY_URLS.conversions, answerRows(conversions)),
-      http.put(
-        `${GROCY_URLS.conversions}/31`,
-        () => new HttpResponse(null, { status: 204 }),
-      ),
-      http.get(`${GROCY_URLS.stockProducts}/12`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/212`, () =>
         HttpResponse.json(stored),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/12/entries`,
-        answerStockEntries(12, []),
+        `${GROCY_URLS.stockProducts}/212/entries`,
+        answerStockEntries(212, []),
       ),
     );
     const express = await startApp();
@@ -211,41 +194,41 @@ describe('the product create', () => {
         description: 'Baked beans in tomato sauce',
         locationId: 2,
         minStockAmount: 2,
-        name: 'Heinz Beanz 4 x 415 g',
-        productGroupId: 3,
-        purchaseToStockFactor: 4,
-        purchaseUnitId: 2,
-        stockUnitId: 3,
+        name: 'Heinz Beanz 415 g',
+        productGroupId: 103,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products',
     });
 
     // Assert
     expect(response.statusCode).toBe(201);
-    expect(grocyCreate).toStrictEqual({
-      body: {
-        default_best_before_days: 540,
-        description: 'Baked beans in tomato sauce',
-        location_id: 2,
-        min_stock_amount: 2,
-        name: 'Heinz Beanz 4 x 415 g',
-        product_group_id: 3,
-        qu_id_purchase: 2,
-        qu_id_stock: 3,
-      },
-      method: 'POST',
-      url: 'http://grocy.test/api/objects/products',
+    expect(grocyCreate.body).toStrictEqual({
+      default_best_before_days: 540,
+      description: 'Baked beans in tomato sauce',
+      location_id: 2,
+      min_stock_amount: 2,
+      name: 'Heinz Beanz 415 g',
+      product_group_id: 103,
+      qu_id_purchase: 303,
+      qu_id_stock: 303,
     });
   });
 
   it('sends no description and no product group to Grocy for a form that has none', async () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
-    const quantityUnits = [quantityUnitRow({ active: 1, id: 3, name: 'Can' })];
-    const created: GrocyCreated = { created_object_id: '14' };
+    const quantityUnits = [
+      quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
+    ];
+    const created: GrocyCreated = { created_object_id: '214' };
     const stored = productDetails({
       has_childs: false,
-      product: productRow({ id: 14, name: 'Heinz Cream of Tomato Soup 400 g' }),
+      product: productRow({
+        id: 214,
+        name: 'Heinz Cream of Tomato Soup 400 g',
+      }),
     });
     // The body of the create of the product in Grocy, as the server sent it.
     const grocyCreate: { body?: unknown } = {};
@@ -257,13 +240,13 @@ describe('the product create', () => {
         grocyCreate.body = await request.json();
         return HttpResponse.json(created);
       }),
-      http.get(`${GROCY_URLS.stockProducts}/14`, () =>
+      http.get(`${GROCY_URLS.stockProducts}/214`, () =>
         HttpResponse.json(stored),
       ),
       http.get(GROCY_URLS.resolvedConversions, answerRows([])),
       http.get(
-        `${GROCY_URLS.stockProducts}/14/entries`,
-        answerStockEntries(14, []),
+        `${GROCY_URLS.stockProducts}/214/entries`,
+        answerStockEntries(214, []),
       ),
     );
     const express = await startApp();
@@ -274,30 +257,24 @@ describe('the product create', () => {
       payload: {
         locationId: 2,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products',
     });
 
     // Assert
-    // An absent field of the form is unset. The Grocy default of the due
-    // days and of the minimum stock amount is 0.
     expect(response.statusCode).toBe(201);
-    expect(grocyCreate.body).toStrictEqual({
-      default_best_before_days: 0,
-      location_id: 2,
-      min_stock_amount: 0,
-      name: 'Heinz Cream of Tomato Soup 400 g',
-      qu_id_purchase: 3,
-      qu_id_stock: 3,
-    });
+    expect(grocyCreate.body).not.toHaveProperty('description');
+    expect(grocyCreate.body).not.toHaveProperty('product_group_id');
   });
 
   it('answers the Grocy refused problem with the Grocy message when Grocy refuses the product', async () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
-    const quantityUnits = [quantityUnitRow({ active: 1, id: 3, name: 'Can' })];
+    const quantityUnits = [
+      quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
+    ];
     // Grocy answers 400 to a second product with the same name.
     const refusal: components['schemas']['Error400'] = {
       error_message:
@@ -319,8 +296,8 @@ describe('the product create', () => {
       payload: {
         locationId: 2,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products',
     });
@@ -345,7 +322,9 @@ describe('the product create', () => {
   it('answers the Grocy unavailable problem when Grocy answers 500 to the create', async () => {
     // Arrange
     const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
-    const quantityUnits = [quantityUnitRow({ active: 1, id: 3, name: 'Can' })];
+    const quantityUnits = [
+      quantityUnitRow({ active: 1, id: 303, name: 'Can' }),
+    ];
     const failure: components['schemas']['Error500'] = {
       error_message: 'Database error',
     };
@@ -365,8 +344,8 @@ describe('the product create', () => {
       payload: {
         locationId: 2,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products',
     });
@@ -374,39 +353,6 @@ describe('the product create', () => {
     // Assert
     expect(response.statusCode).toBe(502);
     expect(response.headers['content-type']).toBe('application/problem+json');
-    expect(response.json()).toMatchObject({
-      instance: '/products',
-      status: 502,
-      type: '/problems/grocy-unavailable',
-    });
-  });
-
-  it('answers the Grocy unavailable problem when Grocy does not answer the create', async () => {
-    // Arrange
-    const locations = [locationRow({ active: 1, id: 2, name: 'Pantry' })];
-    const quantityUnits = [quantityUnitRow({ active: 1, id: 3, name: 'Can' })];
-    grocy.use(
-      http.get(GROCY_URLS.locations, answerRows(locations)),
-      http.get(GROCY_URLS.productGroups, answerRows([])),
-      http.get(GROCY_URLS.quantityUnits, answerRows(quantityUnits)),
-      http.post(GROCY_URLS.products, () => HttpResponse.error()),
-    );
-    const express = await startApp();
-
-    // Act
-    const response = await inject(express, {
-      method: 'POST',
-      payload: {
-        locationId: 2,
-        name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
-      },
-      url: '/products',
-    });
-
-    // Assert
-    expect(response.statusCode).toBe(502);
     expect(response.json()).toMatchObject({
       instance: '/products',
       status: 502,

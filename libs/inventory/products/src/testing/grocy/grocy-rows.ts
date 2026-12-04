@@ -2,6 +2,17 @@ import type { components, paths } from '@grocy-next/shared-grocy-api';
 
 // The builders of the fake Grocy answers for the tests of this library. Grocy sends every column of a row. Each builder makes one full Grocy row from the fields that a test sets. A test sets each field that it checks and each field that decides its result. Thus no test depends on a default of this file. This file is test code. Production code does not import it.
 
+// The id ranges of the fake rows. Each Grocy table has its own range, so an id names one table only. A test then fails when the code checks an id against the wrong table.
+//
+// - Locations: 1 to 99. The Next API refuses the id 0.
+// - Product groups: 100 to 199.
+// - Products: 200 to 299.
+// - Quantity units: 300 to 399.
+// - Conversion rows: 400 to 499.
+// - Stock entries: 500 to 599.
+// - Stores: 600 to 699.
+// - Resolved conversion rows: 700 to 799.
+
 type Grocy = components['schemas'];
 
 const ROW_CREATED = '2026-01-05 10:00:00';
@@ -113,10 +124,10 @@ export function productRow(
     parent_product_id: null,
     picture_file_name: null,
     product_group_id: null,
-    qu_id_consume: 1,
-    qu_id_price: 1,
-    qu_id_purchase: 1,
-    qu_id_stock: 1,
+    qu_id_consume: 301,
+    qu_id_price: 301,
+    qu_id_purchase: 301,
+    qu_id_stock: 301,
     quick_consume_amount: 1,
     quick_open_amount: 1,
     row_created_timestamp: ROW_CREATED,

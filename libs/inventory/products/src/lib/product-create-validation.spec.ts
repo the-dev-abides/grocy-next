@@ -17,8 +17,8 @@ describe('the validation of the product create', () => {
         brand: 'Heinz',
         locationId: 2,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products',
     });
@@ -46,8 +46,8 @@ describe('the validation of the product create', () => {
       const form: Record<string, unknown> = {
         locationId: 2,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       };
       const express = await startApp();
 
@@ -79,8 +79,8 @@ describe('the validation of the product create', () => {
       payload: {
         locationId: 2.5,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products',
     });
@@ -106,8 +106,8 @@ describe('the validation of the product create', () => {
         locationId: 2,
         minStockAmount: '2',
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products',
     });
@@ -154,8 +154,8 @@ describe('the validation of the product create', () => {
       payload: {
         locationId: 2,
         name: 'Heinz Cream of Tomato Soup 400 g',
-        purchaseUnitId: 3,
-        stockUnitId: 3,
+        purchaseUnitId: 303,
+        stockUnitId: 303,
       },
       url: '/products?scan=7',
     });
