@@ -1,0 +1,22 @@
+import { setUpTestApp } from '../testing/test-app.ts';
+
+// The two lookup variables of ADR 0011 and `docs/development.md`.
+// `BARCODE_LOOKUP` turns the online barcode lookup on or off. `OPEN_FACTS_URL`
+// sets the Open Facts base URL. Ticket #154 says that a wrong value stops the
+// start of the app.
+const startApp = setUpTestApp();
+
+describe('the lookup variables at the start of the app', () => {
+  it('stops the start when BARCODE_LOOKUP is not on or off', async () => {
+    // Arrange
+    vi.stubEnv('BARCODE_LOOKUP', 'yes');
+
+    // Act
+    const start = startApp();
+
+    // Assert
+    // No spec gives the text of the message. The check needs only the name of
+    // the variable, so the user knows which value to correct.
+    await expect(start).rejects.toThrow('BARCODE_LOOKUP');
+  });
+});
