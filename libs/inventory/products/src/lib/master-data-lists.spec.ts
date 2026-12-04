@@ -19,74 +19,52 @@ import {
 
 const startApp = setUpTestApp();
 
-// The four master data lists have the same behaviour. Each line is one list:
-// its route, the Grocy address that it reads, the rows that Grocy has, and
-// the items that the route must answer. The third row of each list is not
-// active.
+// The four master data lists have the same behaviour. Each line holds only
+// what differs between the lists: the route, the Grocy address that the route
+// reads, the builder of a Grocy row, and the first id of the id range of the
+// Grocy table. Each test declares its own rows.
 const LISTS = [
   {
+    firstId: 1,
     grocyUrl: GROCY_URLS.locations,
-    items: [
-      { id: 1, name: 'Pantry' },
-      { id: 2, name: 'Fridge' },
-    ],
     list: 'location',
     route: '/locations',
-    rows: [
-      locationRow({ active: 1, id: 1, name: 'Pantry' }),
-      locationRow({ active: 1, id: 2, name: 'Fridge' }),
-      locationRow({ active: 0, id: 3, name: 'Garage' }),
-    ],
+    row: locationRow,
   },
   {
+    firstId: 601,
     grocyUrl: GROCY_URLS.stores,
-    items: [
-      { id: 601, name: 'Supermarket' },
-      { id: 602, name: 'Bakery' },
-    ],
     list: 'store',
     route: '/stores',
-    rows: [
-      storeRow({ active: 1, id: 601, name: 'Supermarket' }),
-      storeRow({ active: 1, id: 602, name: 'Bakery' }),
-      storeRow({ active: 0, id: 603, name: 'Kiosk' }),
-    ],
+    row: storeRow,
   },
   {
+    firstId: 101,
     grocyUrl: GROCY_URLS.productGroups,
-    items: [
-      { id: 101, name: 'Drinks' },
-      { id: 102, name: 'Dairy' },
-    ],
     list: 'product group',
     route: '/product-groups',
-    rows: [
-      productGroupRow({ active: 1, id: 101, name: 'Drinks' }),
-      productGroupRow({ active: 1, id: 102, name: 'Dairy' }),
-      productGroupRow({ active: 0, id: 103, name: 'Sweets' }),
-    ],
+    row: productGroupRow,
   },
   {
+    firstId: 301,
     grocyUrl: GROCY_URLS.quantityUnits,
-    items: [
-      { id: 301, name: 'Piece' },
-      { id: 302, name: 'Pack' },
-    ],
     list: 'quantity unit',
     route: '/quantity-units',
-    rows: [
-      quantityUnitRow({ active: 1, id: 301, name: 'Piece' }),
-      quantityUnitRow({ active: 1, id: 302, name: 'Pack' }),
-      quantityUnitRow({ active: 0, id: 303, name: 'Crate' }),
-    ],
+    row: quantityUnitRow,
   },
 ];
 
 describe.each(LISTS)(
   'the $list list route',
-  ({ grocyUrl, items, route, rows }) => {
+  ({ firstId, grocyUrl, route, row }) => {
     it('lists every active row of the household', async () => {
       // Arrange
+      // One name serves each of the four lists. The third row is not active.
+      const rows = [
+        row({ active: 1, id: firstId, name: 'First row' }),
+        row({ active: 1, id: firstId + 1, name: 'Second row' }),
+        row({ active: 0, id: firstId + 2, name: 'Inactive row' }),
+      ];
       grocy.use(http.get(grocyUrl, answerRows(rows)));
       const express = await startApp();
 
@@ -95,7 +73,12 @@ describe.each(LISTS)(
 
       // Assert
       expect(response.statusCode).toBe(200);
-      expect(response.json()).toStrictEqual({ items });
+      expect(response.json()).toStrictEqual({
+        items: [
+          { id: firstId, name: 'First row' },
+          { id: firstId + 1, name: 'Second row' },
+        ],
+      });
     });
 
     it('answers the Grocy unavailable problem when Grocy answers 500', async () => {
