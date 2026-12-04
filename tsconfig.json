@@ -19,6 +19,9 @@
       "path": "./libs/inventory/review-queue"
     },
     {
+      "path": "./libs/shared/grocy-api"
+    },
+    {
       "path": "./libs/shared/next-api"
     },
     {

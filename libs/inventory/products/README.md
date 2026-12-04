@@ -23,8 +23,8 @@ conversions of a product.
 Every call of the
 stock client goes through the Grocy API client, which maps the Grocy errors
 to the problems of ADR 0014. The API app imports `ProductsModule`. The
-operations follow the conventions of `shared-next-api`. The unit tests of
-the pure rules run with `pnpm nx test inventory-products`.
+operations follow the conventions of `shared-next-api`. The integration tests
+of the library run with `pnpm nx test inventory-products`.
 
 The Grocy API client reads two variables at start:
 

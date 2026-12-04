@@ -677,6 +677,16 @@
               }
             },
             "description": "The request fails the schema"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Grocy is unavailable"
           }
         },
         "summary": "List every product.",

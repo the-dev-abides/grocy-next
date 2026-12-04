@@ -3,7 +3,7 @@ import type { PlanEntry } from './stock-entries';
 
 import { isSwitchBookingType, type SwitchBookingType } from '../booking-types';
 import { emptyUnitIdOf } from './row-text';
-import { consumeOrder, entriesOf, isOfSubProduct } from './stock-entries';
+import { consumeOrder, isOfSubProduct } from './stock-entries';
 
 // One stock entry that the accept takes from or changes.
 // "whole": the accept takes the whole entry.
@@ -220,14 +220,4 @@ export function entriesAfter(
     }
   }
   return after;
-}
-
-// The plan of one Consume or Transfer row on the stock entries of the product
-// read.
-export function planOfRow(
-  row: PlanRow,
-  product: PlanProduct,
-  unit: string,
-): null | Plan {
-  return planOn(row, product, entriesOf(product), unit);
 }

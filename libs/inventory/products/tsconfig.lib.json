@@ -12,10 +12,13 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/testing/**/*.ts"],
   "references": [
     {
       "path": "../../shared/next-api/tsconfig.lib.json"
+    },
+    {
+      "path": "../../shared/grocy-api/tsconfig.lib.json"
     }
   ]
 }

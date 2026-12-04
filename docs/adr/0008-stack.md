@@ -22,8 +22,8 @@ to keep every proposed part and to add the parts that the proposal left open.
   tag and a `type:` tag. The NX module boundary lint rule enforces that the
   two apps never import each other, and that a domain imports only itself and
   `shared`. A library starts coarse. It is split when the design settles.
-- Tools: Node 26, TypeScript 6, Vitest for the unit and integration tests on
-  both sides, Playwright for the web end-to-end tests, ESLint with the NX
+- Tools: Node 26, TypeScript 6, Vitest for the integration tests on both
+  sides, Playwright for the web end-to-end tests, ESLint with the NX
   plugin.
 - Processes: one NestJS process serves the Next API, the legacy API, the MCP
   server, and the static files of the web app. One container image.

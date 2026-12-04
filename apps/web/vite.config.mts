@@ -51,6 +51,7 @@ export default defineConfig(({ mode }) => {
       include: ['src/**/*.spec.{ts,tsx}'],
       name: 'web',
       reporters: ['default'],
+      setupFiles: ['./src/test-setup.ts'],
       watch: false,
     },
   };

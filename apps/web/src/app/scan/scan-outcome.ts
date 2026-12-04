@@ -10,10 +10,7 @@ import { nameOf } from './scan-text';
 // scan time. An Inventory repeat scan answers the open row with no change. Thus
 // the row is a repeat when the session already holds it. A new row with a
 // product is a known product, else an unknown code.
-export function outcomeOf(
-  scan: PendingScan,
-  wasInSession = false,
-): FeedbackKind {
+function outcomeOf(scan: PendingScan, wasInSession = false): FeedbackKind {
   if (wasInSession || scan.scannedAt !== scan.createdAt) {
     return 'repeat';
   }

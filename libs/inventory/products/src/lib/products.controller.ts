@@ -67,11 +67,12 @@ export class ProductsController {
   }
 
   // A full list has no cut-off. The operation returns every product in the
-  // `items` envelope and takes no query field.
+  // `items` envelope and takes no query field. The list reads Grocy, so it can
+  // fail with the Grocy unavailable problem.
   @Get()
   @ApiOperation({ operationId: 'listProducts', summary: 'List every product.' })
   @ApiOkResponse({ description: 'Every product.', type: ProductList })
-  @ApiProblemResponses(PROBLEM_TYPES.validation)
+  @ApiProblemResponses(PROBLEM_TYPES.validation, PROBLEM_TYPES.grocyUnavailable)
   @NoQuery()
   @ZodSerializerDto(ProductList)
   async list(): Promise<ProductList> {

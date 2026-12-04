@@ -23,7 +23,7 @@ function hasStockAt(
 // stock wins. The stock entries are in the Grocy consume order. When the
 // product has no stock, the default applies, so the row still shows a
 // location.
-export function fromLocationOf(
+function fromLocationOf(
   formDefault: null | number,
   entries: readonly LocatedStock[],
 ): null | number {
@@ -41,7 +41,7 @@ export function fromLocationOf(
 // default location. It never tries the default location after the default
 // consume location (Grocy 4.7.1, consume.js, lines 381 to 434). The Grocy
 // transfer form uses the default location.
-export function formDefaultOf(
+function formDefaultOf(
   bookingType: BookingType,
   product: Pick<ProductDetails, 'consumeLocationId' | 'locationId'>,
 ): null | number {
