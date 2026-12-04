@@ -38,13 +38,16 @@ describe('the product list page', () => {
 
     // Assert
     const items = await screen.findAllByRole('listitem');
+    // Source: test suite plan step 5, the names in the order of the answer.
     expect(items.map((item) => item.textContent)).toStrictEqual([
       'Coca-Cola Original 330 ml',
       'Philadelphia Original 150 g',
     ]);
+    // Source: test suite plan step 5, the heading "Products".
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'Products',
     );
+    // Source: test suite plan step 5, the text "2 products".
     expect(screen.getByText('2 products')).toBeVisible();
   });
 
@@ -66,6 +69,7 @@ describe('the product list page', () => {
 
     // Assert
     const item = await screen.findByRole('listitem');
+    // Source: test suite plan step 5, the description of the product.
     expect(within(item).getByText('Soft drink')).toBeVisible();
   });
 
@@ -78,6 +82,7 @@ describe('the product list page', () => {
     renderProductsPage();
 
     // Assert
+    // Source: test suite plan step 5. No source gives the text.
     expect(screen.getByText('The product list loads.')).toBeVisible();
   });
 
@@ -95,6 +100,7 @@ describe('the product list page', () => {
 
     // Assert
     await screen.findByRole('listitem');
+    // Source: test suite plan step 5. No source gives the text.
     expect(screen.queryByText('The product list loads.')).toBeNull();
   });
 
@@ -118,6 +124,7 @@ describe('the product list page', () => {
 
     // Assert
     const alert = await screen.findByRole('alert');
+    // Source: test suite plan step 5. No source gives the text.
     expect(alert.textContent).toBe(
       'The product list did not load. Check that the API runs and that Grocy answers.',
     );
@@ -132,6 +139,7 @@ describe('the product list page', () => {
     renderProductsPage();
 
     // Assert
+    // Source: test suite plan step 5. No source gives the text.
     expect(await screen.findByText('Grocy has no products.')).toBeVisible();
   });
 });
