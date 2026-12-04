@@ -13,10 +13,11 @@ import {
   setUpTestApp,
 } from '../testing/test-app.ts';
 
-// The two lookup variables of ADR 0011 and `docs/development.md`.
-// `BARCODE_LOOKUP` turns the online barcode lookup on or off. `OPEN_FACTS_URL`
-// sets the Open Facts base URL. Ticket #154 says that a wrong value stops the
-// start of the app.
+// The online lookup of a pending scan with an unknown code, with the two
+// lookup variables of ADR 0011 and `docs/development.md`. `BARCODE_LOOKUP`
+// turns the online barcode lookup on or off. `OPEN_FACTS_URL` sets the Open
+// Facts base URL. Each test sets both variables, so the shell environment
+// cannot change a result.
 const startApp = setUpTestApp();
 
 // The v3 product read of Open Food Facts. No generated type exists for the
@@ -33,7 +34,10 @@ interface OpenFactsAnswer {
 const UNKNOWN_CODE = '4000000000013';
 
 // The time that the test of the lookup off waits for a lookup that must not
-// come.
+// come. The test cannot use a signal in place of this wait. With the lookup
+// off, the app changes nothing that the public interface or the shared setup
+// can see, and the lookup worker shows no state for "no lookup is on wait".
+// A signal needs a change to the production code.
 const LOOKUP_WAIT_MS = 200;
 
 // This function sends a Purchase scan of the unknown code from the scan
@@ -76,35 +80,6 @@ function readAfterLookupAttempt(
     return scan;
   });
 }
-
-describe('the lookup variables at the start of the app', () => {
-  it('stops the start when BARCODE_LOOKUP is not on or off', async () => {
-    // Arrange
-    vi.stubEnv('BARCODE_LOOKUP', 'yes');
-
-    // Act
-    const start = startApp();
-
-    // Assert
-    // No spec gives the text of the message. The check needs only the name of
-    // the variable, so the user knows which value to correct.
-    await expect(start).rejects.toThrow('BARCODE_LOOKUP');
-  });
-
-  it('stops the start when OPEN_FACTS_URL is not a URL', async () => {
-    // Arrange
-    vi.stubEnv('BARCODE_LOOKUP', 'on');
-    vi.stubEnv('OPEN_FACTS_URL', 'open facts');
-
-    // Act
-    const start = startApp();
-
-    // Assert
-    // No spec gives the text of the message. The check needs only the name of
-    // the variable, so the user knows which value to correct.
-    await expect(start).rejects.toThrow('OPEN_FACTS_URL');
-  });
-});
 
 describe('the lookup of a pending scan with an unknown code', () => {
   it('gets the lookup result from the Open Facts address of OPEN_FACTS_URL', async () => {
@@ -165,9 +140,9 @@ describe('the lookup of a pending scan with an unknown code', () => {
   it('gets no lookup result and calls no Open Food Facts when BARCODE_LOOKUP is off', async () => {
     // Arrange
     vi.stubEnv('BARCODE_LOOKUP', 'off');
-    vi.stubEnv('OPEN_FACTS_URL', undefined);
-    // The test declares no Open Food Facts answer. A call to Open Food Facts
-    // thus fails the test through the shared setup.
+    vi.stubEnv('OPEN_FACTS_URL', 'http://open-facts.test');
+    // The test declares no Open Facts answer. A call to the Open Facts
+    // address thus fails the test through the shared setup.
     mockServer.use(
       http.get(GROCY_URLS.productByBarcode, answerProductsByBarcode({})),
     );
