@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 
 import { answerProductsByBarcode } from '../testing/grocy/grocy-rows.ts';
 import {
+  DEFAULT_OPEN_FACTS_URL,
   GROCY_URLS,
   mockServer,
   openFactsProductUrl,
@@ -30,14 +31,11 @@ interface OpenFactsAnswer {
 // it gets the online lookup of ADR 0011.
 const UNKNOWN_CODE = '4000000000013';
 
-// This function sends a Purchase scan of a code from the scan screen and
-// returns the id of the new pending scan.
-async function createPurchaseScan(
-  express: DispatchFunc,
-  code: string,
-): Promise<number> {
+// This function sends a Purchase scan of the unknown code from the scan
+// screen and returns the id of the new pending scan.
+async function createUnknownCodeScan(express: DispatchFunc): Promise<number> {
   const response = await inject(express, {
-    body: { bookingType: 'purchase', code },
+    body: { bookingType: 'purchase', code: UNKNOWN_CODE },
     method: 'POST',
     url: '/pending-scans',
   });
@@ -122,11 +120,40 @@ describe('the lookup of a pending scan with an unknown code', () => {
     const express = await startApp();
 
     // Act
-    const id = await createPurchaseScan(express, UNKNOWN_CODE);
+    const id = await createUnknownCodeScan(express);
     const scan = await readAfterLookupAttempt(express, id);
 
     // Assert
     // ADR 0011: the name of the lookup result is `product_name`.
     expect(scan).toMatchObject({ lookupResult: { name: 'Oat Drink Barista' } });
+  });
+
+  it('gets the lookup result from Open Food Facts when OPEN_FACTS_URL is not set', async () => {
+    // Arrange
+    vi.stubEnv('BARCODE_LOOKUP', 'on');
+    vi.stubEnv('OPEN_FACTS_URL', undefined);
+    const answer: OpenFactsAnswer = {
+      product: { product_name: 'Oat Drink Barista' },
+      status: 'success',
+    };
+    mockServer.use(
+      http.get(GROCY_URLS.productByBarcode, answerProductsByBarcode({})),
+      // The mock answers only at the default address.
+      http.get(openFactsProductUrl(DEFAULT_OPEN_FACTS_URL), () =>
+        HttpResponse.json(answer),
+      ),
+    );
+    const express = await startApp();
+
+    // Act
+    const id = await createUnknownCodeScan(express);
+    const scan = await readAfterLookupAttempt(express, id);
+
+    // Assert
+    // ADR 0011: the name of the lookup result is `product_name`, and the
+    // service is the Open Facts service that held the product.
+    expect(scan).toMatchObject({
+      lookupResult: { name: 'Oat Drink Barista', service: 'Open Food Facts' },
+    });
   });
 });
