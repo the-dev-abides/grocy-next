@@ -29,41 +29,41 @@ const LISTS = [
     grocyUrl: GROCY_URLS.locations,
     list: 'location',
     route: '/locations',
-    row: locationRow,
+    rowBuilder: locationRow,
   },
   {
     firstId: 601,
     grocyUrl: GROCY_URLS.stores,
     list: 'store',
     route: '/stores',
-    row: storeRow,
+    rowBuilder: storeRow,
   },
   {
     firstId: 101,
     grocyUrl: GROCY_URLS.productGroups,
     list: 'product group',
     route: '/product-groups',
-    row: productGroupRow,
+    rowBuilder: productGroupRow,
   },
   {
     firstId: 301,
     grocyUrl: GROCY_URLS.quantityUnits,
     list: 'quantity unit',
     route: '/quantity-units',
-    row: quantityUnitRow,
+    rowBuilder: quantityUnitRow,
   },
 ];
 
 describe.each(LISTS)(
   'the $list list route',
-  ({ firstId, grocyUrl, route, row }) => {
+  ({ firstId, grocyUrl, route, rowBuilder }) => {
     it('lists every active row of the household', async () => {
       // Arrange
       // One name serves each of the four lists. The third row is not active.
       const rows = [
-        row({ active: 1, id: firstId, name: 'First row' }),
-        row({ active: 1, id: firstId + 1, name: 'Second row' }),
-        row({ active: 0, id: firstId + 2, name: 'Inactive row' }),
+        rowBuilder({ active: 1, id: firstId, name: 'First row' }),
+        rowBuilder({ active: 1, id: firstId + 1, name: 'Second row' }),
+        rowBuilder({ active: 0, id: firstId + 2, name: 'Inactive row' }),
       ];
       grocy.use(http.get(grocyUrl, answerRows(rows)));
       const express = await startApp();
