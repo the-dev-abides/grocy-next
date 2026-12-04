@@ -1,6 +1,7 @@
 import type { DispatchFunc } from 'light-my-request';
 
 import { inject } from 'light-my-request';
+import { setTimeout } from 'node:timers/promises';
 import { http, HttpResponse } from 'msw';
 
 import { answerProductsByBarcode } from '../testing/grocy/grocy-rows.ts';
@@ -30,6 +31,10 @@ interface OpenFactsAnswer {
 // An EAN-13 code that no product barcode in Grocy holds. It has 13 digits, so
 // it gets the online lookup of ADR 0011.
 const UNKNOWN_CODE = '4000000000013';
+
+// The time that the test of the lookup off waits for a lookup that must not
+// come.
+const LOOKUP_WAIT_MS = 200;
 
 // This function sends a Purchase scan of the unknown code from the scan
 // screen and returns the id of the new pending scan.
@@ -155,5 +160,30 @@ describe('the lookup of a pending scan with an unknown code', () => {
     expect(scan).toMatchObject({
       lookupResult: { name: 'Oat Drink Barista', service: 'Open Food Facts' },
     });
+  });
+
+  it('gets no lookup result and calls no Open Food Facts when BARCODE_LOOKUP is off', async () => {
+    // Arrange
+    vi.stubEnv('BARCODE_LOOKUP', 'off');
+    vi.stubEnv('OPEN_FACTS_URL', undefined);
+    // The test declares no Open Food Facts answer. A call to Open Food Facts
+    // thus fails the test through the shared setup.
+    mockServer.use(
+      http.get(GROCY_URLS.productByBarcode, answerProductsByBarcode({})),
+    );
+    const express = await startApp();
+
+    // Act
+    const id = await createUnknownCodeScan(express);
+    // With the lookup off, no lookup attempt comes, so the test waits for a
+    // fixed time. The lookup tests above end their lookup in a few
+    // milliseconds, so this time is long enough for a lookup to start.
+    await setTimeout(LOOKUP_WAIT_MS);
+    const scan = await readPendingScan(express, id);
+
+    // Assert
+    // `docs/development.md`: off means that the server looks up no unknown
+    // code. ADR 0011: the pending scan records each lookup attempt.
+    expect(scan).toMatchObject({ lastLookupAt: null, lookupResult: null });
   });
 });
