@@ -19,4 +19,18 @@ describe('the lookup variables at the start of the app', () => {
     // the variable, so the user knows which value to correct.
     await expect(start).rejects.toThrow('BARCODE_LOOKUP');
   });
+
+  it('stops the start when OPEN_FACTS_URL is not a URL', async () => {
+    // Arrange
+    vi.stubEnv('BARCODE_LOOKUP', 'on');
+    vi.stubEnv('OPEN_FACTS_URL', 'open facts');
+
+    // Act
+    const start = startApp();
+
+    // Assert
+    // No spec gives the text of the message. The check needs only the name of
+    // the variable, so the user knows which value to correct.
+    await expect(start).rejects.toThrow('OPEN_FACTS_URL');
+  });
 });
