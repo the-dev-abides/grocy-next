@@ -1,10 +1,78 @@
-import { setUpTestApp } from '../testing/test-app.ts';
+import type { DispatchFunc } from 'light-my-request';
+
+import { inject } from 'light-my-request';
+import { http, HttpResponse } from 'msw';
+
+import { answerProductsByBarcode } from '../testing/grocy/grocy-rows.ts';
+import {
+  GROCY_URLS,
+  mockServer,
+  openFactsProductUrl,
+  setUpTestApp,
+} from '../testing/test-app.ts';
 
 // The two lookup variables of ADR 0011 and `docs/development.md`.
 // `BARCODE_LOOKUP` turns the online barcode lookup on or off. `OPEN_FACTS_URL`
 // sets the Open Facts base URL. Ticket #154 says that a wrong value stops the
 // start of the app.
 const startApp = setUpTestApp();
+
+// The v3 product read of Open Food Facts. No generated type exists for the
+// Open Food Facts API. The fields are the fields of the v3 answer: `status`
+// is `success` for a code that the service holds, and `product` holds the
+// fields of the read.
+interface OpenFactsAnswer {
+  product: { product_name: string };
+  status: 'success';
+}
+
+// An EAN-13 code that no product barcode in Grocy holds. It has 13 digits, so
+// it gets the online lookup of ADR 0011.
+const UNKNOWN_CODE = '4000000000013';
+
+// This function sends a Purchase scan of a code from the scan screen and
+// returns the id of the new pending scan.
+async function createPurchaseScan(
+  express: DispatchFunc,
+  code: string,
+): Promise<number> {
+  const response = await inject(express, {
+    body: { bookingType: 'purchase', code },
+    method: 'POST',
+    url: '/pending-scans',
+  });
+  const created: unknown = response.json();
+  const { id } = created as { id: number };
+  return id;
+}
+
+async function readPendingScan(
+  express: DispatchFunc,
+  id: number,
+): Promise<{ lastLookupAt: null | string }> {
+  const response = await inject(express, {
+    method: 'GET',
+    url: `/pending-scans/${String(id)}`,
+  });
+  const scan: unknown = response.json();
+  return scan as { lastLookupAt: null | string };
+}
+
+// The lookup runs after the create. ADR 0011: the pending scan records the
+// time of its last lookup attempt in every case. This function reads the
+// pending scan until it has that time.
+function readAfterLookupAttempt(
+  express: DispatchFunc,
+  id: number,
+): Promise<{ lastLookupAt: null | string }> {
+  return vi.waitFor(async () => {
+    const scan = await readPendingScan(express, id);
+    if (scan.lastLookupAt === null) {
+      throw new Error('The lookup attempt has not ended.');
+    }
+    return scan;
+  });
+}
 
 describe('the lookup variables at the start of the app', () => {
   it('stops the start when BARCODE_LOOKUP is not on or off', async () => {
@@ -32,5 +100,33 @@ describe('the lookup variables at the start of the app', () => {
     // No spec gives the text of the message. The check needs only the name of
     // the variable, so the user knows which value to correct.
     await expect(start).rejects.toThrow('OPEN_FACTS_URL');
+  });
+});
+
+describe('the lookup of a pending scan with an unknown code', () => {
+  it('gets the lookup result from the Open Facts address of OPEN_FACTS_URL', async () => {
+    // Arrange
+    vi.stubEnv('BARCODE_LOOKUP', 'on');
+    vi.stubEnv('OPEN_FACTS_URL', 'http://open-facts.test');
+    const answer: OpenFactsAnswer = {
+      product: { product_name: 'Oat Drink Barista' },
+      status: 'success',
+    };
+    mockServer.use(
+      http.get(GROCY_URLS.productByBarcode, answerProductsByBarcode({})),
+      // The mock answers only at the address of the variable.
+      http.get(openFactsProductUrl('http://open-facts.test'), () =>
+        HttpResponse.json(answer),
+      ),
+    );
+    const express = await startApp();
+
+    // Act
+    const id = await createPurchaseScan(express, UNKNOWN_CODE);
+    const scan = await readAfterLookupAttempt(express, id);
+
+    // Assert
+    // ADR 0011: the name of the lookup result is `product_name`.
+    expect(scan).toMatchObject({ lookupResult: { name: 'Oat Drink Barista' } });
   });
 });
