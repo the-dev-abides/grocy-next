@@ -8,8 +8,8 @@ Agents write most of the tests in this repo. The main failure of an agent is
 a test that checks the implementation instead of the behaviour. Such a test
 breaks when a developer rewrites the internals, and it can lock in a bug of
 the current code. We decided that every test checks the correct behaviour
-through a public interface, that every logic path has a test, and that the
-review finds a test that checks the implementation.
+through a public interface, that each behaviour that a requirement states has
+a test, and that the review finds a test that checks the implementation.
 
 The tests prove that Grocy Next behaves correctly. A developer can rewrite
 the internals of a module, and the tests stay the same.
@@ -178,10 +178,12 @@ The approved files:
 
 ## 14. The failure paths
 
-- Each logic path has a test.
+- Each behaviour that a requirement states has a test.
+- Do not write a test for a branch that no requirement states. Ask the
+  maintainer.
 - Each controller method that calls Grocy has a test for a Grocy that
   answers 500.
-- Only the product list method has a test for a Grocy that does not answer.
+- Only the product list method has a test for a Grocy that does not answer. We only need one of these.
 - This is a decision. A missing test of that type on a different method is
   not a fault.
 - For an error, the test checks the exception that the method throws.
