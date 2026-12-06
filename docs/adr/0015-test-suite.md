@@ -94,8 +94,8 @@ The approved files:
 - A controller test checks the method body. It does not check boilerplate.
 - Boilerplate is: the route address, the HTTP verb, the status code, the
   validation by decorators, and the API key check.
-- For a worker, the test puts an item in the queue and moves the clock.
-  Section 13 gives the rules.
+- For a worker, the test supplies the item of work and calls the worker
+  method directly. Section 13 gives the rules.
 - For a page, the test does the actions of a user.
 - The test does not call a private function.
 - The NestJS test module builds the controller with the real
@@ -126,7 +126,6 @@ The approved files:
 - The Act section is in the test. A helper does not hide it.
 - One test proves one behaviour.
 - A test does not depend on a different test.
-- Each spec file imports `describe`, `it`, and `expect` from `vitest`.
 
 ## 10. The test data
 
@@ -138,11 +137,7 @@ The approved files:
 - Each fake table has its own range of 100 ids. Example: 200 to 299.
 - No two tables use the same range. Thus two ids never collide.
 - A test does not declare a fake row that no check needs.
-- Each builder has one copy. The libraries share it.
-- The shared test code for the Grocy fake is in one library:
-  `libs/shared/grocy-testing`.
-- That library holds the builders and the list of the id ranges.
-- The list of the id ranges is at the top of the builders file.
+- Each builder has one copy, in one shared library.
 
 ## 11. The expected values
 
@@ -159,22 +154,25 @@ The approved files:
 - The name says the condition and the result.
 - The name does not say how the code does the work.
 
-## 13. Background jobs and time
+## 13. Background work and time
 
-- A queue separates a controller from a worker.
-- The queue is a table in the database.
-- The controller puts an item in the queue. The worker reads the queue.
-- A controller test checks that the queued item exists.
-- A controller test checks nothing about the processing of the item.
-- A worker test puts the item in the queue in its Arrange section.
-- A worker test has no controller and no request.
-- A worker test checks that the worker processed the item as the requirement
-  says.
+- Background work goes from a sender to a worker.
+- The handoff is the point where the sender gives the work away.
+- The behaviour of the sender ends at the handoff.
+- A sender test checks the handoff. It checks nothing about the work.
+- A worker test starts with the item of work in its Arrange section.
+- A worker test calls the worker method that does the work, directly.
+- A worker test has no sender and no request.
+- A worker test checks that the worker did the work as the requirement says.
+- The timer that starts the worker method is boilerplate. A test does not
+  check it.
+- The ADR of the feature says what the handoff is.
+- If the handoff is a row in our database, the test uses the real database.
+- If the handoff goes to a system that the app does not own, the test fakes
+  that system.
 - A test never crosses from one boundary into a different boundary.
 - A test never waits a fixed real time.
 - A test never waits to prove that nothing occurs.
-- The clock is an input of a worker.
-- The test moves the clock with the fake timers of Vitest.
 
 ## 14. The failure paths
 
@@ -183,9 +181,9 @@ The approved files:
   maintainer.
 - Each controller method that calls Grocy has a test for a Grocy that
   answers 500.
-- Only the product list method has a test for a Grocy that does not answer. We only need one of these.
-- This is a decision. A missing test of that type on a different method is
-  not a fault.
+- One test in the full suite covers a Grocy that does not answer. One is
+  sufficient.
+- Each other method that calls Grocy has only the test for the status 500.
 - For an error, the test checks the exception that the method throws.
 - The test does not check an HTTP status.
 - A test of a known bug uses `test.fails` and a link to the bug issue.
