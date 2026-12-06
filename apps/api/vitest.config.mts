@@ -23,6 +23,7 @@ export default defineConfig(() => {
       },
       // The tests run on SQLite in memory and write no file.
       env: {
+        DB_ENGINE: 'sqlite',
         DB_FILE: ':memory:',
         GROCY_API_KEY: 'test',
       },
