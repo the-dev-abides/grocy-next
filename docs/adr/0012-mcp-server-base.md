@@ -10,7 +10,7 @@ milestone is also an MCP tool in that milestone. Milestone 2 builds the base
 before any tool is added to it. We decided on Streamable HTTP in the NestJS
 process, one fixed bearer token until milestone 15, the `@nestjs/mcp`
 adapter on the official SDK, Zod as the one schema source for both surfaces,
-tools written by hand with a completeness test, and tool results that mirror
+tools written by hand with a check by human QA, and tool results that mirror
 the Next API bodies.
 
 ## The decision
@@ -42,11 +42,12 @@ the Next API bodies.
   unknown-field rule of the Next API conventions.
 - Tool mapping: by hand. One `@Tool` method per Next API operation, in a
   provider next to the controller in the same domain library. Both call one
-  service method. A unit test compares the operation list of the OpenAPI
-  document with the tool list and fails when one operation has no tool. The
-  test covers every operation in the document, not only the operations of
-  the current milestone, so milestone 2 also adds `list_products` for the
-  product list of milestone 1.
+  service method. Milestone 2 also adds `list_products` for the product
+  list of milestone 1. Amended on 2026-12-07: human QA checks that each Next
+  API operation has an MCP tool. The first version had a unit test that
+  compared the operations of the OpenAPI document with the tool list. ADR
+  0015 has no place for that test, because it does not test one boundary
+  file.
 - Tool names: verb first, snake case, with the fixed verb set `list`, `get`,
   `create`, `update`, `delete`. The milestone 2 tools are `list_products`,
   `list_pending_scans`, `get_pending_scan`, `create_pending_scan`,
@@ -56,8 +57,8 @@ the Next API bodies.
   They are the 8 tools above and `get_product`, `list_locations`,
   `list_stores`, `list_product_groups`, `list_quantity_units`, and
   `list_quantity_unit_conversions`. The first spec of milestone 2 added these
-  Next API operations for the screens. The completeness test demands a tool
-  for each operation, as spec #89 says.
+  Next API operations for the screens. Each operation needs a tool, as spec
+  #89 says.
 - Tool results mirror the Next API: the confirmation is the Next API
   response body as `structuredContent`, with the response schema as
   `outputSchema`. An error is `isError: true` with the Next API error body

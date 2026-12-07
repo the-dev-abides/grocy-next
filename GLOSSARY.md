@@ -83,6 +83,7 @@ _Avoid_: move, relocate
 **Inventory**:
 The stock workflow that sets the stock amount of a product to a counted
 amount. Grocy books the difference as one new stock entry or as a consume.
+Inventory is not the name of a domain.
 _Avoid_: audit, stocktake, count, correction (a correction is the Grocy name
 of the booking, not of the workflow)
 
@@ -98,6 +99,41 @@ One cluster of data and rules inside a domain. Other subdomains point at it
 by id only.
 _Avoid_: module, service, component, cluster (a cluster is the Grocy table
 grouping in the research)
+
+**Catalogue**:
+The domain that holds what the household can stock and how it is measured:
+the products, the product barcodes, the quantity units, the conversions, and
+the product groups.
+_Avoid_: master data (a Grocy menu group), products (one part of the
+catalogue), inventory
+
+**Stock**:
+The domain that holds where things are and how much: the locations, the
+stock entries, the bookings, the transactions, and the stock rules.
+_Avoid_: inventory, pantry
+
+**Shopping**:
+The domain that holds what to buy and where: the shopping list and the
+stores.
+_Avoid_: purchasing (a purchase is a stock workflow)
+
+**Intake**:
+The domain that gets data into Grocy Next fast: the pending scans, the
+barcode lookup, and the review queue. It ends when it hands a booking to
+Stock or a new product to Catalogue.
+_Avoid_: scanning (an action inside Intake), import (the data migration from
+Grocy), inbox
+
+**Upkeep**:
+The domain of the recurring and one-time work of the household: the chores,
+the batteries, and the tasks. They share one model with three types. A
+battery charge is a tracked execution, and a task is the one-time type.
+_Avoid_: household (the people who use Grocy Next), maintenance, routine
+
+**Equipment**:
+The domain that holds one record for each piece of equipment: free-form
+notes and its manuals.
+_Avoid_: appliance, device, asset
 
 **Review queue**:
 The list of pending scans that wait for the user's decision. The user accepts

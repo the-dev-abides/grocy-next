@@ -39,6 +39,9 @@ hook that stops an agent before it writes a bypass.
   `vi.fn` in a test, no call assertion in a test, no `enum`, no `console`, no `process.env` outside the
   option readers, no `any`, no non-null assertion, no `as` cast except
   `as const`, no default export outside the tool configuration files.
+  Amended by ADR 0018: the NX module boundary rule lets a domain import only
+  the contracts of the domains below it. A string injection token, a
+  `ModuleRef.get` call in a domain library, and `forwardRef` are errors.
 - Size limits on files and functions, and one naming rule with one
   exemption for the snake_case Grocy API shapes.
 - The compiler gains every strictness flag that the frameworks allow.
