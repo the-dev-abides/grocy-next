@@ -91,7 +91,9 @@ export function noConversions() {
 // The fake Grocy read of the user settings. The two settings give the default
 // consume amount.
 export function userSettings(defaultAmount: number, isQuickAmountOn: boolean) {
-  return http.get(`${GROCY_URL}/user/settings`, () => HttpResponse.json(aUserSettings(defaultAmount, isQuickAmountOn)));
+  return http.get(`${GROCY_URL}/user/settings`, () =>
+    HttpResponse.json(aUserSettings(defaultAmount, isQuickAmountOn)),
+  );
 }
 
 // The fake Grocy purchase. It answers with the stock log rows.
