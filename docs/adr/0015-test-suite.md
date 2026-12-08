@@ -69,7 +69,8 @@ the internals of a module, and the tests stay the same.
 
 The approved files:
 
-- TBD.
+- `apps/web/src/app/review-queue/stock-plan.ts`
+- `apps/web/src/app/review-queue/product-proposal.ts`
 - A human must approve all exceptions.
 
 ## 6. The name and the place of a spec file
@@ -94,8 +95,11 @@ The approved files:
 - For a controller, the test calls the controller method directly.
 - A controller test sends no HTTP request.
 - A controller test checks the method body. It does not check boilerplate.
-- Boilerplate is: the route address, the HTTP verb, the status code, the
-  validation by decorators, and the API key check.
+- Boilerplate is: the route address, the HTTP verb, a status code that the
+  method body does not set, the validation by decorators, and the API key
+  check.
+- A status code or a header that the method body sets is behaviour. The test
+  checks it.
 - For a worker, the test supplies the item of work and calls the worker
   method directly. Section 13 gives the rules.
 - For a page, the test does the actions of a user.
@@ -112,6 +116,10 @@ The approved files:
 - Each app fakes only the systems that it does not own.
 - The API does not own Grocy. An API test fakes Grocy.
 - The web app does not own the API. A web app test fakes the API.
+- A browser device is an external system. A test fakes the browser API of
+  that device. The devices are the camera, the sound, and the vibration.
+- A hardware scanner sends key presses. A test sends key presses and fakes
+  nothing.
 - Do not fake code that the app under test owns.
 - Shared configuration is permitted. Example: the API key of the test run.
 - The database of the API is real in an API test. It runs in memory.
@@ -166,7 +174,9 @@ The approved files:
 - Background work goes from a sender to a worker.
 - The handoff is the point where the sender gives the work away.
 - The behaviour of the sender ends at the handoff.
-- A sender test checks the handoff. It checks nothing about the work.
+- A sender test checks the handoff. It checks nothing else about the work.
+- If the handoff is a call inside the app, the sender test calls the public
+  worker method after the handoff. The test checks only that the row changed.
 - A worker test starts with the item of work in its Arrange section.
 - A worker test calls the worker method that does the work, directly.
 - A worker test has no sender and no request.
@@ -177,7 +187,8 @@ The approved files:
 - If the handoff is a row in our database, the test uses the real database.
 - If the handoff goes to a system that the app does not own, the test fakes
   that system.
-- A test never crosses from one boundary into a different boundary.
+- A test never crosses from one boundary into a different boundary. The one
+  exception is the check of a handoff that is a call inside the app.
 - A test never waits a fixed real time.
 - A test never waits to prove that nothing occurs.
 
