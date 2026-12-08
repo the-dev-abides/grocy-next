@@ -45,10 +45,10 @@ _Avoid_: barcode (when you mean the link), EAN, UPC, PLU (names of code
 formats)
 
 **Conversion**:
-A factor from one quantity unit to another. A general conversion applies to
+A factor from one quantity unit to another. A household conversion applies to
 every product. A product conversion applies to one product and wins over the
-general conversion.
-_Avoid_: ratio, unit mapping
+household conversion.
+_Avoid_: ratio, unit mapping, general conversion
 
 **Parent product**:
 A product that groups sub-products. The stock of the sub-products counts
