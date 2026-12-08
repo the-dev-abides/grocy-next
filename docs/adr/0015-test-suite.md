@@ -141,7 +141,10 @@ The approved files:
 - Each fake table has its own range of 100 ids. Example: 200 to 299.
 - No two tables use the same range. Thus two ids never collide.
 - A test does not declare a fake row that no check needs.
-- Each builder has one copy, in one shared library.
+- Each builder has one copy.
+- A builder for a fake row of Grocy goes in one shared library.
+- A builder for a fake row of the Next API goes in `apps/web/src/testing/`,
+  because that row uses the generated types of the web app.
 
 ## 11. The expected values
 
