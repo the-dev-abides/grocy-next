@@ -128,24 +128,6 @@ export class LookupWorker
     return id;
   }
 
-  private async runNext(): Promise<void> {
-    const id = this.takeNext();
-    if (id === undefined) {
-      return;
-    }
-    this.isBusy = true;
-    try {
-      await this.lookUp(id);
-    } catch (error) {
-      this.logger.error(
-        `The lookup of the pending scan ${String(id)} failed: ${String(error)}`,
-      );
-    } finally {
-      this.isBusy = false;
-      this.schedule();
-    }
-  }
-
   // The row is read again before the lookup. A row that went, or that got a
   // product or a write-in name in the meantime, gets no lookup.
   private async lookUp(id: number): Promise<void> {
@@ -180,6 +162,24 @@ export class LookupWorker
         );
       }
       return null;
+    }
+  }
+
+  async runNext(): Promise<void> {
+    const id = this.takeNext();
+    if (id === undefined) {
+      return;
+    }
+    this.isBusy = true;
+    try {
+      await this.lookUp(id);
+    } catch (error) {
+      this.logger.error(
+        `The lookup of the pending scan ${String(id)} failed: ${String(error)}`,
+      );
+    } finally {
+      this.isBusy = false;
+      this.schedule();
     }
   }
 
