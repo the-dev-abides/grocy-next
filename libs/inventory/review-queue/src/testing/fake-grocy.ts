@@ -1,14 +1,19 @@
+import type { components } from '@grocy-next/shared-grocy-api';
+
 import {
   aGrocyError,
   aProduct,
   aProductBarcode,
   aProductDetailsResponse,
+  aProductDetailsWithBarcode,
 } from '@grocy-next/shared-grocy-test-data';
 import { http, HttpResponse } from 'msw';
 
+type GrocySchemas = components['schemas'];
+
 // The test configuration of the library sets this address. No real host has
 // the name.
-const GROCY_API_URL = 'http://grocy.test/api';
+export const GROCY_API_URL = 'http://grocy.test/api';
 
 export const PRODUCT_BARCODES_URL = `${GROCY_API_URL}/objects/product_barcodes`;
 
@@ -38,24 +43,30 @@ export function unknownBarcode(code: string) {
 }
 
 // The fake Grocy read of a product by a code that one of its product barcodes
-// matches. The product barcode has the amount.
+// matches. The default product barcode has the code and no defaults.
 export function knownBarcode(
   code: string,
-  productId: number,
-  barcodeAmount: number,
+  product: Partial<GrocySchemas['Product']>,
+  barcode: Partial<GrocySchemas['ProductBarcode']> = {},
 ) {
   return http.get(byBarcodeUrl(code), () => {
     return HttpResponse.json(
-      aProductDetailsResponse(aProduct({ id: productId }), [
-        aProductBarcode({ amount: barcodeAmount, barcode: code }),
-      ]),
+      aProductDetailsWithBarcode(
+        aProduct(product),
+        aProductBarcode({ barcode: code, ...barcode }),
+      ),
     );
   });
 }
 
-// The fake Grocy read of one product with no product barcode.
-export function productRead(id: number, active: 0 | 1 = 1) {
-  return http.get(productUrl(id), () =>
-    HttpResponse.json(aProductDetailsResponse(aProduct({ active, id }))),
-  );
+// The fake Grocy read of one product by its id, with no product barcode.
+export function productRead(
+  id: number,
+  product: Partial<GrocySchemas['Product']> = {},
+) {
+  return http.get(productUrl(id), () => {
+    return HttpResponse.json(
+      aProductDetailsResponse({ product: aProduct({ ...product, id }) }),
+    );
+  });
 }

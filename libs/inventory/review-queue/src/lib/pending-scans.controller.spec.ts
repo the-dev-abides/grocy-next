@@ -193,7 +193,9 @@ describe('PendingScansController', () => {
 
       test('adds the barcode amount to the open row when a repeat scan has a barcode amount', async () => {
         // Arrange
-        externalSystems.use(knownBarcode(A_CODE, A_PRODUCT_ID, 4));
+        externalSystems.use(
+          knownBarcode(A_CODE, { id: A_PRODUCT_ID }, { amount: 4 }),
+        );
         const open = await storeRow({ amount: 2, code: A_CODE });
 
         // Act
@@ -225,7 +227,9 @@ describe('PendingScansController', () => {
 
       test('returns the open row with no change for a repeat Inventory scan', async () => {
         // Arrange
-        externalSystems.use(knownBarcode(A_CODE, A_PRODUCT_ID, 3));
+        externalSystems.use(
+          knownBarcode(A_CODE, { id: A_PRODUCT_ID }, { amount: 3 }),
+        );
         const open = await pendingScans.save(
           aPendingScanToStore({
             amount: 5,
@@ -273,7 +277,7 @@ describe('PendingScansController', () => {
 
       test('throws the unknown-id problem when the product is not active', async () => {
         // Arrange
-        externalSystems.use(productRead(A_PRODUCT_ID, 0));
+        externalSystems.use(productRead(A_PRODUCT_ID, { active: 0 }));
 
         // Act
         const call = controller.create(
@@ -430,7 +434,7 @@ describe('PendingScansController', () => {
           productRead(A_PRODUCT_ID),
           http.post(PRODUCT_BARCODES_URL, async ({ request: write }) => {
             writes.push(await write.json());
-            return HttpResponse.json({ created_object_id: 700 });
+            return HttpResponse.json({ created_object_id: 800 });
           }),
         );
         const row = await storeRow({ code: A_CODE });
@@ -451,7 +455,7 @@ describe('PendingScansController', () => {
         externalSystems.use(
           productRead(A_PRODUCT_ID),
           http.post(PRODUCT_BARCODES_URL, () =>
-            HttpResponse.json({ created_object_id: 700 }),
+            HttpResponse.json({ created_object_id: 800 }),
           ),
         );
         const row = await storeRow({ code: A_CODE });
@@ -463,7 +467,7 @@ describe('PendingScansController', () => {
         // Source: ADR 0014. When a change creates a second thing in Grocy, such
         // as the product barcode of an update, the resource carries its id.
         expect(result).toMatchObject({
-          productBarcodeId: 700,
+          productBarcodeId: 800,
           productId: A_PRODUCT_ID,
         });
       });
