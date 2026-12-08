@@ -148,7 +148,7 @@ export const aStockLogEntry = rowBuilder<GrocySchemas['StockLogEntry']>({
   spoiled: 0,
   stock_id: 'a-stock-id',
   stock_row_id: null,
-  transaction_id: 'a-transaction-id',
+  transaction_id: String(ID_RANGE_STARTS.transaction),
   transaction_type: 'purchase',
   undone: 0,
   undone_timestamp: null,

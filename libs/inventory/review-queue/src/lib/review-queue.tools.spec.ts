@@ -77,7 +77,7 @@ describe('ReviewQueueTools', () => {
             purchased_date: '2026-02-01',
             shopping_location_id: 201,
             stock_row_id: 901,
-            transaction_id: 'transaction-1',
+            transaction_id: '1001',
             transaction_type: 'purchase',
           }),
         ]),
@@ -88,9 +88,8 @@ describe('ReviewQueueTools', () => {
 
       // Assert
       // Source: spec #89 and spec #88. The tool returns the booking with the
-      // stock log row of the Grocy answer, mapped to the Next API fields. Source
-      // of `transactionId`: the generated Grocy type `StockLogEntry` in
-      // `grocy-api.ts`, where `transaction_id` is text.
+      // stock log row of the Grocy answer, mapped to the Next API fields. The
+      // `transactionId` is an integer as a string.
       expect(result).toMatchObject({
         bookings: [
           {
@@ -109,7 +108,7 @@ describe('ReviewQueueTools', () => {
         bookingType: 'purchase',
         pendingScanId: row.id,
         productId: A_PRODUCT_ID,
-        transactionId: 'transaction-1',
+        transactionId: '1001',
       });
     });
 

@@ -14,6 +14,7 @@ export const ID_RANGE_STARTS = {
   stockEntry: 900,
   stockLogEntry: 700,
   store: 200,
+  transaction: 1000,
 } as const;
 
 const RANGE_SIZE = 100;
