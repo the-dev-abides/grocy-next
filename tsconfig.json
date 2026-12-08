@@ -22,6 +22,9 @@
       "path": "./libs/shared/grocy-api"
     },
     {
+      "path": "./libs/shared/grocy-test-data"
+    },
+    {
       "path": "./libs/shared/next-api"
     },
     {

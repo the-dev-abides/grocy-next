@@ -41,6 +41,7 @@ the internals of a module, and the tests stay the same.
 - A background worker is a boundary. The clock and the start of the app
   start it.
 - A page of the web app is a boundary. The user starts it.
+- A guard is a boundary. An HTTP request starts it.
 - A NestJS module is not a boundary. It only connects code for dependency
   injection.
 - A file of helper code is not a boundary. It is an internal file.
@@ -50,6 +51,7 @@ the internals of a module, and the tests stay the same.
 
 - Each boundary file gets a spec file.
 - An internal file gets no spec file.
+- A decorator that we create can get a spec file.
 - Test code gets no spec file. Do not test a fake, a builder, or a helper of
   a test.
 - The tests of the boundary file test the internal files behind it.
@@ -97,6 +99,8 @@ The approved files:
 - For a worker, the test supplies the item of work and calls the worker
   method directly. Section 13 gives the rules.
 - For a page, the test does the actions of a user.
+- For a guard, the test applies the guard to a small controller in the test.
+  The test sends a request through Nest in memory, with no network.
 - The test does not call a private function.
 - The NestJS test module builds the controller with the real
   services.
