@@ -16,10 +16,13 @@
   "exclude": ["src/**/*.spec.ts", "src/testing/**/*.ts"],
   "references": [
     {
+      "path": "../../shared/next-api/tsconfig.lib.json"
+    },
+    {
       "path": "../products/tsconfig.lib.json"
     },
     {
-      "path": "../../shared/next-api/tsconfig.lib.json"
+      "path": "../../shared/grocy-test-data/tsconfig.lib.json"
     },
     {
       "path": "../../shared/grocy-api/tsconfig.lib.json"

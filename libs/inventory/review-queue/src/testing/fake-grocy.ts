@@ -1,0 +1,61 @@
+import {
+  aGrocyError,
+  aProduct,
+  aProductBarcode,
+  aProductDetailsResponse,
+} from '@grocy-next/shared-grocy-test-data';
+import { http, HttpResponse } from 'msw';
+
+// The test configuration of the library sets this address. No real host has
+// the name.
+const GROCY_API_URL = 'http://grocy.test/api';
+
+export const PRODUCT_BARCODES_URL = `${GROCY_API_URL}/objects/product_barcodes`;
+
+export function byBarcodeUrl(code: string): string {
+  return `${GROCY_API_URL}/stock/products/by-barcode/${code}`;
+}
+
+export function productUrl(id: number): string {
+  return `${GROCY_API_URL}/stock/products/${String(id)}`;
+}
+
+// The fake Grocy answer of a refusal: the status 400 with a message.
+export function grocyRefusal(message: string) {
+  return HttpResponse.json(aGrocyError(message), { status: 400 });
+}
+
+// The fake Grocy answer of a call that fails with the status 500.
+export function grocyFailure() {
+  return new HttpResponse(null, { status: 500 });
+}
+
+// The fake Grocy read of a code that no product barcode matches.
+export function unknownBarcode(code: string) {
+  return http.get(byBarcodeUrl(code), () =>
+    grocyRefusal('No product has this barcode.'),
+  );
+}
+
+// The fake Grocy read of a product by a code that one of its product barcodes
+// matches. The product barcode has the amount.
+export function knownBarcode(
+  code: string,
+  productId: number,
+  barcodeAmount: number,
+) {
+  return http.get(byBarcodeUrl(code), () => {
+    return HttpResponse.json(
+      aProductDetailsResponse(aProduct({ id: productId }), [
+        aProductBarcode({ amount: barcodeAmount, barcode: code }),
+      ]),
+    );
+  });
+}
+
+// The fake Grocy read of one product with no product barcode.
+export function productRead(id: number, active: 0 | 1 = 1) {
+  return http.get(productUrl(id), () =>
+    HttpResponse.json(aProductDetailsResponse(aProduct({ active, id }))),
+  );
+}
