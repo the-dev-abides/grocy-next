@@ -6,3 +6,8 @@ export {
   aQuantityUnitConversion,
   aStore,
 } from './lib/grocy/grocy-rows.ts';
+export {
+  aProduct,
+  aProductDetailsResponse,
+  aStockLogEntry,
+} from './lib/grocy/grocy-stock-rows.ts';

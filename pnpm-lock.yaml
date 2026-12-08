@@ -566,6 +566,9 @@ importers:
       '@grocy-next/shared-grocy-api':
         specifier: workspace:*
         version: link:../../shared/grocy-api
+      '@grocy-next/shared-grocy-test-data':
+        specifier: workspace:*
+        version: link:../../shared/grocy-test-data
       '@nestjs/core':
         specifier: ^12.3.2
         version: 12.3.2(@nestjs/common@12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.3.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
