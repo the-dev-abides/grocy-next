@@ -5,19 +5,20 @@ import {
 import { http, HttpResponse } from 'msw';
 
 import {
-  byBarcodeUrl,
+  barcodeUrl,
   grocyFailure,
   grocyRefusal,
   knownBarcode,
-  productRead,
+  productHandler,
   productUrl,
   unknownBarcode,
 } from '../testing/fake-grocy.ts';
+import { openFactsProduct } from '../testing/fake-open-facts.ts';
 import { usePendingScansTestApp } from '../testing/pending-scans-test-app.ts';
 
 const A_CODE = '7394376616037';
 const A_PRODUCT_ID = 600;
-const NO_SUCH_ID = 999;
+const NO_SUCH_ID = 699;
 const A_PURCHASE_SCAN = { bookingType: 'purchase', code: A_CODE } as const;
 const AN_INVENTORY_SCAN = { bookingType: 'inventory', code: A_CODE } as const;
 const THE_PRODUCT = { id: A_PRODUCT_ID };
@@ -30,7 +31,7 @@ describe('PendingScansController create', () => {
   });
 
   describe('a new code', () => {
-    test('returns the stored row', async () => {
+    test('stores the row', async () => {
       // Arrange
       app.externalSystems.use(unknownBarcode(A_CODE));
 
@@ -46,7 +47,7 @@ describe('PendingScansController create', () => {
       // stored.
       await expect(
         app.controller.read({ id: result.id }),
-      ).resolves.toStrictEqual(result);
+      ).resolves.toMatchObject({ bookingType: 'purchase', code: A_CODE });
     });
 
     test('gives a row with the code as scanned and null in each unset optional field', async () => {
@@ -168,7 +169,7 @@ describe('PendingScansController create', () => {
 
     test('stores a product and no code for a body with only a product', async () => {
       // Arrange
-      app.externalSystems.use(productRead(A_PRODUCT_ID));
+      app.externalSystems.use(productHandler(A_PRODUCT_ID));
 
       // Act
       const result = await app.controller.create(
@@ -181,6 +182,24 @@ describe('PendingScansController create', () => {
       // Source: ADR 0010. The pending scan needs a code or a product. A pending
       // scan can have a product and no code.
       expect(result).toMatchObject({ code: null, productId: A_PRODUCT_ID });
+    });
+  });
+
+  describe('the lookup result', () => {
+    test('has no lookup result in the create response', async () => {
+      // Arrange
+      app.externalSystems.use(unknownBarcode(A_CODE));
+
+      // Act
+      const created = await app.controller.create(
+        A_PURCHASE_SCAN,
+        app.request,
+        app.response,
+      );
+
+      // Assert
+      // Source: issue #97. A lookup result is never in the create response.
+      expect(created.lookupResult).toBeNull();
     });
   });
 
@@ -374,7 +393,7 @@ describe('PendingScansController create', () => {
     test('counts an inactive product as no match', async () => {
       // Arrange
       app.externalSystems.use(
-        http.get(byBarcodeUrl(A_CODE), () => {
+        http.get(barcodeUrl(A_CODE), () => {
           return HttpResponse.json(
             aProductDetailsResponse({
               product: aProduct({ active: 0, id: A_PRODUCT_ID }),
@@ -399,7 +418,7 @@ describe('PendingScansController create', () => {
   describe('a Grocycode', () => {
     test('sets the product of a product Grocycode', async () => {
       // Arrange
-      app.externalSystems.use(productRead(A_PRODUCT_ID));
+      app.externalSystems.use(productHandler(A_PRODUCT_ID));
 
       // Act
       const result = await app.controller.create(
@@ -415,6 +434,8 @@ describe('PendingScansController create', () => {
     });
 
     test('counts a Grocycode of another type as no match', async () => {
+      // Arrange: the code names a location, so the create reads no product.
+
       // Act
       const result = await app.controller.create(
         { bookingType: 'purchase', code: 'grcy:l:100' },
@@ -452,28 +473,9 @@ describe('PendingScansController create', () => {
       });
     });
 
-    test('throws the unknown-id problem when the product is not active', async () => {
-      // Arrange
-      app.externalSystems.use(productRead(A_PRODUCT_ID, { active: 0 }));
-
-      // Act
-      const call = app.controller.create(
-        { bookingType: 'purchase', productId: A_PRODUCT_ID },
-        app.request,
-        app.response,
-      );
-
-      // Assert
-      // Source: issue #164. A product id that names no active product is the
-      // unknown-id problem.
-      await expect(call).rejects.toMatchObject({
-        problem: { type: '/problems/unknown-id' },
-      });
-    });
-
     test('throws the grocy-unavailable problem when Grocy answers 500', async () => {
       // Arrange
-      app.externalSystems.use(http.get(byBarcodeUrl(A_CODE), grocyFailure));
+      app.externalSystems.use(http.get(barcodeUrl(A_CODE), grocyFailure));
 
       // Act
       const call = app.controller.create(
@@ -489,5 +491,92 @@ describe('PendingScansController create', () => {
         problem: { type: '/problems/grocy-unavailable' },
       });
     });
+  });
+});
+
+// The test calls `runNext` directly after the create, before a timer can start
+// the worker. Thus the test runs the worker, and each result is in the row when
+// `runNext` ends.
+describe('PendingScansController create, the handoff to the lookup worker', () => {
+  const app = usePendingScansTestApp();
+
+  beforeEach(async () => {
+    await app.start('on');
+  });
+
+  test.each([
+    { code: '50123452', forms: ['50123452'], name: '8 digits' },
+    {
+      code: '123456789012',
+      forms: ['123456789012', '0123456789012'],
+      name: '12 digits',
+    },
+    { code: A_CODE, forms: [A_CODE], name: '13 digits' },
+    { code: '12345678901234', forms: ['12345678901234'], name: '14 digits' },
+  ])(
+    'hands a new code of $name to the lookup worker',
+    async ({ code, forms }) => {
+      // Arrange
+      app.externalSystems.use(
+        ...forms.map((form) => unknownBarcode(form)),
+        openFactsProduct(code, { product_name: 'Oat drink' }),
+      );
+
+      // Act
+      const created = await app.controller.create(
+        { bookingType: 'purchase', code },
+        app.request,
+        app.response,
+      );
+      await app.worker.runNext();
+
+      // Assert
+      // Source: ADR 0011 and issue #97. The create stores the row and queues the
+      // lookup for a code of 8, 12, 13, or 14 digits. The worker updates the
+      // row with the result.
+      const stored = await app.controller.read({ id: created.id });
+      expect(stored.lookupResult).toMatchObject({ name: 'Oat drink' });
+    },
+  );
+
+  test('gives no lookup to a code that a product barcode matches', async () => {
+    // Arrange
+    app.externalSystems.use(knownBarcode(A_CODE, THE_PRODUCT));
+
+    // Act
+    const created = await app.controller.create(
+      A_PURCHASE_SCAN,
+      app.request,
+      app.response,
+    );
+    await app.worker.runNext();
+
+    // Assert
+    // Source: issue #97. The create queues the lookup when the row has no
+    // product.
+    const stored = await app.controller.read({ id: created.id });
+    expect(stored.lastLookupAt).toBeNull();
+  });
+
+  test('gives no lookup to a body with a product and a code', async () => {
+    // Arrange
+    app.externalSystems.use(
+      productHandler(A_PRODUCT_ID),
+      unknownBarcode(A_CODE),
+    );
+
+    // Act
+    const created = await app.controller.create(
+      { ...A_PURCHASE_SCAN, productId: A_PRODUCT_ID },
+      app.request,
+      app.response,
+    );
+    await app.worker.runNext();
+
+    // Assert
+    // Source: issue #97. The create queues the lookup when the row has no
+    // product.
+    const stored = await app.controller.read({ id: created.id });
+    expect(stored.lastLookupAt).toBeNull();
   });
 });

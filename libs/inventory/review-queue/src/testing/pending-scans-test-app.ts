@@ -1,7 +1,7 @@
 import type { TestingModule } from '@nestjs/testing';
+import type { SetupServer } from 'msw/node';
 import type { Repository } from 'typeorm';
 
-import { setupServer } from 'msw/node';
 import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { DataSource } from 'typeorm';
@@ -17,10 +17,10 @@ import { PendingScansController } from '../lib/pending-scans.controller.ts';
 import { storedNutritionFactsSchema } from '../lib/storage/stored-nutrition-facts.ts';
 import { storedPendingScanSchema } from '../lib/storage/stored-pending-scan.ts';
 import { aPendingScanToStore } from './a-pending-scan-to-store.ts';
+import { useFakeExternalSystems } from './fake-external-systems.ts';
+import { OPEN_FACTS_URL } from './fake-open-facts.ts';
 import { compileReviewQueueModule } from './review-queue-test-module.ts';
 
-// No real host has this name.
-export const OPEN_FACTS_URL = 'http://open-facts.test';
 const COLLECTION_PATH = '/api/v2/pending-scans';
 
 // The controller under test on the real services and a real database that runs
@@ -28,13 +28,14 @@ const COLLECTION_PATH = '/api/v2/pending-scans';
 // the lookup variables when it starts. Each start gets a new empty database.
 export class PendingScansTestApp {
   private moduleRef!: TestingModule;
-  readonly externalSystems = setupServer();
   controller!: PendingScansController;
   nutritionFacts!: Repository<StoredNutritionFacts>;
   pendingScans!: Repository<StoredPendingScan>;
   request!: IncomingMessage;
   response!: ServerResponse;
   worker!: LookupWorker;
+
+  constructor(readonly externalSystems: SetupServer) {}
 
   async close(): Promise<void> {
     await this.moduleRef.close();
@@ -62,37 +63,13 @@ export class PendingScansTestApp {
   }
 }
 
-// This function makes the test app and its hooks. A call that the test did not
-// declare makes the test fail. The Grocy client changes a failed call into a
-// problem, and the worker counts it as a miss. Thus a test does not always see
-// the error of an undeclared call, and the hook below makes the test fail.
+// This function makes the test app and its hooks.
 export function usePendingScansTestApp(): PendingScansTestApp {
-  const app = new PendingScansTestApp();
-  const undeclaredCalls: string[] = [];
-
-  beforeAll(() => {
-    app.externalSystems.listen({
-      onUnhandledFrame: async ({ frame }) => {
-        undeclaredCalls.push(await frame.getUnhandledMessage());
-        throw new Error('The test did not declare this call.');
-      },
-    });
-  });
+  const app = new PendingScansTestApp(useFakeExternalSystems());
 
   afterEach(async () => {
-    app.externalSystems.resetHandlers();
     vi.unstubAllEnvs();
     await app.close();
-    const calls = undeclaredCalls.splice(0);
-    if (calls.length > 0) {
-      throw new Error(
-        `The test did not declare these calls:\n${calls.join('\n')}`,
-      );
-    }
-  });
-
-  afterAll(() => {
-    app.externalSystems.close();
   });
 
   return app;

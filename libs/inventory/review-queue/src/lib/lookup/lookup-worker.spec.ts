@@ -1,13 +1,14 @@
 import { http, HttpResponse } from 'msw';
 
 import { aPendingScanToStore } from '../../testing/a-pending-scan-to-store.ts';
-import type { StartedLookupWorker } from '../../testing/fake-open-facts.ts';
 import {
-  productHandler,
+  missAnswer,
+  openFactsProduct,
   readUrlOf,
-  startLookupWorker,
   useFakeOpenFacts,
 } from '../../testing/fake-open-facts.ts';
+import type { StartedLookupWorker } from '../../testing/start-lookup-worker.ts';
+import { startLookupWorker } from '../../testing/start-lookup-worker.ts';
 import { compileReviewQueueModule } from '../../testing/review-queue-test-module.ts';
 
 const A_CODE = '7394376616037';
@@ -24,7 +25,7 @@ describe('LookupWorker', () => {
       // Arrange
       vi.stubEnv('BARCODE_LOOKUP', undefined);
       ({ nutritionFacts, pendingScans, worker } = await startLookupWorker());
-      openFacts.use(productHandler(A_CODE, A_PRODUCT));
+      openFacts.use(openFactsProduct(A_CODE, A_PRODUCT));
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
       );
@@ -45,7 +46,7 @@ describe('LookupWorker', () => {
       vi.stubEnv('OPEN_FACTS_URL', undefined);
       ({ nutritionFacts, pendingScans, worker } = await startLookupWorker());
       openFacts.use(
-        productHandler(A_CODE, A_PRODUCT, 'https://world.openfoodfacts.org'),
+        openFactsProduct(A_CODE, A_PRODUCT, 'https://world.openfoodfacts.org'),
       );
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
@@ -95,7 +96,7 @@ describe('LookupWorker', () => {
       ({ nutritionFacts, pendingScans, worker } = await startLookupWorker());
     });
 
-    test('leaves the row with no change after queue and runNext', async () => {
+    test('leaves a new row with no change', async () => {
       // Arrange
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
@@ -113,7 +114,7 @@ describe('LookupWorker', () => {
       ).resolves.toStrictEqual(row);
     });
 
-    test('leaves an old open row with no change after the start and runNext', async () => {
+    test('leaves an old open row with no change after the start', async () => {
       // Arrange
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
@@ -139,7 +140,7 @@ describe('LookupWorker', () => {
 
     test.each([
       {
-        answer: () => HttpResponse.json({ status: 'failure' }, { status: 404 }),
+        answer: missAnswer,
         name: 'a miss',
       },
       {
@@ -173,7 +174,7 @@ describe('LookupWorker', () => {
     test('leaves the row with no lookup result and no error after a timeout, and records the attempt', async () => {
       // Arrange
       // The read has a product, so only the timeout can keep the result away.
-      openFacts.use(productHandler(A_CODE, A_PRODUCT));
+      openFacts.use(openFactsProduct(A_CODE, A_PRODUCT));
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
       );
@@ -205,11 +206,7 @@ describe('LookupWorker', () => {
 
     test('writes no nutrition facts record after a miss', async () => {
       // Arrange
-      openFacts.use(
-        http.get(readUrlOf(A_CODE), () =>
-          HttpResponse.json({ status: 'failure' }, { status: 404 }),
-        ),
-      );
+      openFacts.use(http.get(readUrlOf(A_CODE), missAnswer));
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
       );
@@ -231,7 +228,7 @@ describe('LookupWorker', () => {
       { code: '14006381333938', name: '14 digits' },
     ])('gives a lookup to a code of $name', async ({ code }) => {
       // Arrange
-      openFacts.use(productHandler(code, A_PRODUCT));
+      openFacts.use(openFactsProduct(code, A_PRODUCT));
       const row = await pendingScans.save(aPendingScanToStore({ code }));
 
       // Act
@@ -268,7 +265,7 @@ describe('LookupWorker', () => {
     });
 
     test.each([
-      { fields: { productId: 100 }, name: 'a known code' },
+      { fields: { productId: 600 }, name: 'a known code' },
       { fields: { writeInName: 'Home-made jam' }, name: 'a write-in name' },
     ])('gives no lookup to a row with $name', async ({ fields }) => {
       // Arrange
@@ -290,7 +287,7 @@ describe('LookupWorker', () => {
     test('reads Open Facts with the 12-digit UPC-A form of a UPC-E code', async () => {
       // Arrange
       // Only the UPC-A form has a product. An undeclared read fails the test.
-      openFacts.use(productHandler('042100005264', A_PRODUCT));
+      openFacts.use(openFactsProduct('042100005264', A_PRODUCT));
       const row = await pendingScans.save(
         aPendingScanToStore({ code: '04252614' }),
       );
@@ -310,7 +307,7 @@ describe('LookupWorker', () => {
     describe('after the start', () => {
       test('gives its lookup result to an old open row with no product and no attempt', async () => {
         // Arrange
-        openFacts.use(productHandler(A_CODE, A_PRODUCT));
+        openFacts.use(openFactsProduct(A_CODE, A_PRODUCT));
         const row = await pendingScans.save(
           aPendingScanToStore({ code: A_CODE }),
         );
@@ -329,7 +326,7 @@ describe('LookupWorker', () => {
       test('gives no lookup to an old open row with a product', async () => {
         // Arrange
         const row = await pendingScans.save(
-          aPendingScanToStore({ code: A_CODE, productId: 100 }),
+          aPendingScanToStore({ code: A_CODE, productId: 600 }),
         );
 
         // Act
@@ -346,7 +343,7 @@ describe('LookupWorker', () => {
       test('gives no lookup to an old open row with an attempt', async () => {
         // Arrange
         // The read has a product, so a new lookup would store a result.
-        openFacts.use(productHandler(A_CODE, A_PRODUCT));
+        openFacts.use(openFactsProduct(A_CODE, A_PRODUCT));
         const row = await pendingScans.save(
           aPendingScanToStore({
             code: A_CODE,

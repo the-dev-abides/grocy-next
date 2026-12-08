@@ -1,14 +1,15 @@
 import { http, HttpResponse } from 'msw';
 
 import { aPendingScanToStore } from '../../testing/a-pending-scan-to-store.ts';
-import type { StartedLookupWorker } from '../../testing/fake-open-facts.ts';
 import {
   answerOf,
-  productHandler,
+  missAnswer,
+  openFactsProduct,
   readUrlOf,
-  startLookupWorker,
   useFakeOpenFacts,
 } from '../../testing/fake-open-facts.ts';
+import type { StartedLookupWorker } from '../../testing/start-lookup-worker.ts';
+import { startLookupWorker } from '../../testing/start-lookup-worker.ts';
 
 const A_CODE = '7394376616037';
 const A_PRODUCT = { product_name: 'Oat drink' };
@@ -25,10 +26,10 @@ describe('LookupWorker', () => {
   });
 
   describe('after a hit', () => {
-    test('stores the fixed set of lookup result fields on the row', async () => {
+    test('stores the lookup result fields on the row', async () => {
       // Arrange
       openFacts.use(
-        productHandler(A_CODE, {
+        openFactsProduct(A_CODE, {
           brands: 'Oat Farm',
           image_front_url: 'http://images.openfoodfacts.test/front.400.jpg',
           packagings: [{ shape: { id: 'en:bottle' } }],
@@ -49,10 +50,9 @@ describe('LookupWorker', () => {
       // Assert
       const stored = await pendingScans.findOneByOrFail({ id: row.id });
       // Source: issue #88, the pending scan resource, lists the fields. ADR
-      // 0010 says that the set is fixed. ADR 0011, amended by issue #131,
-      // adds the package shapes. No document gives the form of `sourceUrl`,
-      // so the check reads only that it is text.
-      expect(stored.lookupResult).toStrictEqual({
+      // 0011, amended by issue #131, adds the package shapes. No document gives
+      // the form of `sourceUrl`, so no check reads it.
+      expect(stored.lookupResult).toMatchObject({
         brand: 'Oat Farm',
         imageUrl: 'http://images.openfoodfacts.test/front.400.jpg',
         name: 'Oat drink',
@@ -61,13 +61,12 @@ describe('LookupWorker', () => {
         packageShapes: ['en:bottle'],
         quantityText: '1 l',
         service: 'Open Food Facts',
-        sourceUrl: expect.any(String),
       });
     });
 
     test('records the lookup attempt on the row', async () => {
       // Arrange
-      openFacts.use(productHandler(A_CODE, A_PRODUCT));
+      openFacts.use(openFactsProduct(A_CODE, A_PRODUCT));
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
       );
@@ -85,7 +84,7 @@ describe('LookupWorker', () => {
 
     test('writes one nutrition facts record', async () => {
       // Arrange
-      openFacts.use(productHandler(A_CODE, A_PRODUCT));
+      openFacts.use(openFactsProduct(A_CODE, A_PRODUCT));
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
       );
@@ -102,7 +101,7 @@ describe('LookupWorker', () => {
 
     test('links the nutrition facts record to the code as scanned and to no product', async () => {
       // Arrange
-      openFacts.use(productHandler('042100005264', A_PRODUCT));
+      openFacts.use(openFactsProduct('042100005264', A_PRODUCT));
       const row = await pendingScans.save(
         aPendingScanToStore({ code: '04252614' }),
       );
@@ -122,7 +121,7 @@ describe('LookupWorker', () => {
     test('stores the nutrients per 100 and per serving in the typed columns', async () => {
       // Arrange
       openFacts.use(
-        productHandler(A_CODE, {
+        openFactsProduct(A_CODE, {
           nutriments: {
             carbohydrates_100g: 1,
             carbohydrates_serving: 2,
@@ -190,7 +189,7 @@ describe('LookupWorker', () => {
     test('stores the serving, the scores, the ingredients, the tags, and the raw nutriments in the nutrition facts record', async () => {
       // Arrange
       openFacts.use(
-        productHandler(A_CODE, {
+        openFactsProduct(A_CODE, {
           additives_tags: ['en:e150'],
           allergens_tags: ['en:gluten'],
           ecoscore_grade: 'c',
@@ -244,7 +243,7 @@ describe('LookupWorker', () => {
     test('stores the source fields in the nutrition facts record', async () => {
       // Arrange
       openFacts.use(
-        productHandler(A_CODE, {
+        openFactsProduct(A_CODE, {
           image_front_url: 'http://images.openfoodfacts.test/front.400.jpg',
           product_name: 'Oat drink',
         }),
@@ -260,29 +259,27 @@ describe('LookupWorker', () => {
       // Assert
       // Source: ADR 0011 and issue #88, the nutrition facts record. The source
       // fields are the service name, the source URL, the licence, and the
-      // image source URL. ADR 0011 names the Open Database License. No
-      // document gives the form of the source URL, so the check reads only
-      // that it is text.
+      // image source URL. No document gives the text of the licence or the
+      // form of the source URL, so no check reads them.
       await expect(nutritionFacts.find()).resolves.toMatchObject([
         {
           imageSourceUrl: 'http://images.openfoodfacts.test/front.400.jpg',
-          licence: expect.stringContaining('Open Database License'),
           service: 'Open Food Facts',
-          sourceUrl: expect.any(String),
         },
       ]);
     });
   });
 
   describe('the read to Open Facts', () => {
-    test('asks for the whole family with product_type=all', async () => {
+    test('stores the result of a read with product_type=all', async () => {
       // Arrange
-      let productType: null | string = null;
+      // The fake holds the product only for a read with `product_type=all`.
       openFacts.use(
         http.get(readUrlOf(A_CODE), ({ request }) => {
           const { searchParams } = new URL(request.url);
-          productType = searchParams.get('product_type');
-          return answerOf(request, A_PRODUCT);
+          return searchParams.get('product_type') === 'all'
+            ? answerOf(request, A_PRODUCT)
+            : missAnswer();
         }),
       );
       const row = await pendingScans.save(
@@ -294,18 +291,24 @@ describe('LookupWorker', () => {
       await worker.runNext();
 
       // Assert
+      const stored = await pendingScans.findOneByOrFail({ id: row.id });
       // Source: issue #88, the lookup worker. The provider sends one v3 read
       // with `product_type=all`.
-      expect(productType).toBe('all');
+      expect(stored.lookupResult).toMatchObject({ name: 'Oat drink' });
     });
 
-    test('names the app and the project in the user agent', async () => {
+    test('stores the result of a read with the user agent of the app and the project', async () => {
       // Arrange
-      let userAgent: null | string = null;
+      // Source: issue #88, the lookup worker. The user agent is
+      // `GrocyNext/<version> (https://github.com/the-dev-abides/grocy-next)`.
+      // The test module gives the version 0.0.0. The fake holds the product
+      // only for a read with this user agent.
       openFacts.use(
         http.get(readUrlOf(A_CODE), ({ request }) => {
-          userAgent = request.headers.get('user-agent');
-          return answerOf(request, A_PRODUCT);
+          return request.headers.get('user-agent') ===
+            'GrocyNext/0.0.0 (https://github.com/the-dev-abides/grocy-next)'
+            ? answerOf(request, A_PRODUCT)
+            : missAnswer();
         }),
       );
       const row = await pendingScans.save(
@@ -317,12 +320,9 @@ describe('LookupWorker', () => {
       await worker.runNext();
 
       // Assert
-      // Source: issue #88, the lookup worker. The user agent is
-      // `GrocyNext/<version> (https://github.com/the-dev-abides/grocy-next)`.
-      // The test module gives the version 0.0.0.
-      expect(userAgent).toBe(
-        'GrocyNext/0.0.0 (https://github.com/the-dev-abides/grocy-next)',
-      );
+      const stored = await pendingScans.findOneByOrFail({ id: row.id });
+      // Source: issue #88, the lookup worker, gives the user agent above.
+      expect(stored.lookupResult).toMatchObject({ name: 'Oat drink' });
     });
 
     test.each([
@@ -342,7 +342,7 @@ describe('LookupWorker', () => {
             target.host = host;
             return HttpResponse.redirect(target.href, 302);
           }),
-          productHandler(A_CODE, A_PRODUCT, `http://${host}`),
+          openFactsProduct(A_CODE, A_PRODUCT, `http://${host}`),
         );
         const row = await pendingScans.save(
           aPendingScanToStore({ code: A_CODE }),

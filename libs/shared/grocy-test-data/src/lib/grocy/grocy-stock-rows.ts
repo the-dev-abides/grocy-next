@@ -1,6 +1,11 @@
 import type { components } from '@grocy-next/shared-grocy-api';
 
-import { aLocation, aQuantityUnit, rowBuilder } from './grocy-rows.ts';
+import {
+  aLocation,
+  aQuantityUnit,
+  ID_RANGE_STARTS,
+  rowBuilder,
+} from './grocy-rows.ts';
 
 type GrocySchemas = components['schemas'];
 
@@ -24,7 +29,7 @@ export const aProduct = rowBuilder<GrocySchemas['Product']>({
   due_type: 1,
   enable_tare_weight_handling: 0,
   hide_on_stock_overview: 0,
-  id: 600,
+  id: ID_RANGE_STARTS.product,
   location_id: A_LOCATION.id,
   min_stock_amount: 0,
   move_on_open: 0,
@@ -59,6 +64,7 @@ type ProductDetailsAnswer = Omit<
 
 export function aProductDetailsResponse(
   overrides: Partial<ProductDetailsAnswer> = {},
+  productBarcodes: GrocySchemas['ProductBarcode'][] = [],
 ): ProductDetailsAnswer {
   return {
     average_shelf_life_days: null,
@@ -77,7 +83,7 @@ export function aProductDetailsResponse(
     location: A_LOCATION,
     next_due_date: null,
     product: aProduct(),
-    product_barcodes: [],
+    product_barcodes: productBarcodes,
     qu_conversion_factor_price_to_stock: 1,
     qu_conversion_factor_purchase_to_stock: 1,
     quantity_unit_price: A_QUANTITY_UNIT,
@@ -95,34 +101,25 @@ export function aProductDetailsResponse(
 export const aProductBarcode = rowBuilder<GrocySchemas['ProductBarcode']>({
   amount: null,
   barcode: '7394376616037',
-  id: 800,
+  id: ID_RANGE_STARTS.productBarcode,
   last_price: null,
   note: null,
-  product_id: 600,
+  product_id: ID_RANGE_STARTS.product,
   qu_id: null,
   row_created_timestamp: null,
   shopping_location_id: null,
 });
 
-// This builder makes the answer of a Grocy product read with one product
-// barcode.
-export function aProductDetailsWithBarcode(
-  product: GrocySchemas['Product'],
-  barcode: GrocySchemas['ProductBarcode'],
-): ProductDetailsAnswer {
-  return aProductDetailsResponse({ product, product_barcodes: [barcode] });
-}
-
 export const aStockEntry = rowBuilder<GrocySchemas['StockEntry']>({
   amount: 1,
   best_before_date: null,
-  id: 900,
+  id: ID_RANGE_STARTS.stockEntry,
   location_id: A_LOCATION.id,
   note: null,
   open: 0,
   opened_date: null,
   price: null,
-  product_id: 600,
+  product_id: ID_RANGE_STARTS.product,
   purchased_date: null,
   row_created_timestamp: null,
   shopping_location_id: null,
@@ -138,12 +135,12 @@ export const aStockLogEntry = rowBuilder<GrocySchemas['StockLogEntry']>({
   amount: 1,
   best_before_date: null,
   correlation_id: null,
-  id: 700,
+  id: ID_RANGE_STARTS.stockLogEntry,
   location_id: A_LOCATION.id,
   note: null,
   opened_date: null,
   price: null,
-  product_id: 600,
+  product_id: ID_RANGE_STARTS.product,
   purchased_date: null,
   recipe_id: null,
   row_created_timestamp: null,
@@ -158,3 +155,23 @@ export const aStockLogEntry = rowBuilder<GrocySchemas['StockLogEntry']>({
   used_date: null,
   user_id: 1,
 });
+
+// The answer of a Grocy write that creates a row. Grocy gives the id as text.
+export function aCreatedObject(id: number): { created_object_id: string } {
+  return { created_object_id: String(id) };
+}
+
+// The answer of the Grocy read of the user settings. The two settings give the
+// default consume amount.
+export function aUserSettings(
+  defaultAmount: number,
+  isQuickAmountOn: boolean,
+): {
+  stock_default_consume_amount: number;
+  stock_default_consume_amount_use_quick_consume_amount: boolean;
+} {
+  return {
+    stock_default_consume_amount: defaultAmount,
+    stock_default_consume_amount_use_quick_consume_amount: isQuickAmountOn,
+  };
+}

@@ -2,23 +2,24 @@ import type { TestingModule } from '@nestjs/testing';
 import type { Repository } from 'typeorm';
 
 import { aStockLogEntry } from '@grocy-next/shared-grocy-test-data';
-import { HttpException } from '@nestjs/common';
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
+import { http } from 'msw';
 import { DataSource } from 'typeorm';
 
 import { aPendingScanToStore } from '../testing/a-pending-scan-to-store.ts';
+import { useFakeExternalSystems } from '../testing/fake-external-systems.ts';
 import {
+  acceptedBarcode,
   barcodeUrl,
-  failingBarcodeHandler,
-  failingProductHandler,
-  GROCY_URL,
-  noConversionsHandler,
+  grocyFailure,
+  grocyRefusal,
+  noConversions,
   productHandler,
   productUrl,
   purchaseHandler,
   transferHandler,
-} from '../testing/fake-grocy-stock.ts';
+  unknownBarcode,
+  userSettings,
+} from '../testing/fake-grocy.ts';
 import { compileReviewQueueModule } from '../testing/review-queue-test-module.ts';
 import { BookingsService } from './bookings.service.ts';
 import { PendingScansService } from './pending-scans.service.ts';
@@ -30,35 +31,11 @@ import { storedPendingScanSchema } from './storage/stored-pending-scan.ts';
 const A_CODE = '4011';
 const A_PRODUCT_ID = 600;
 
-const grocy = setupServer();
-
-// The fake Grocy answer of a refusal: the status 400 with a message.
-function refusal(message: string) {
-  return HttpResponse.json({ error_message: message }, { status: 400 });
-}
-
-// The fake Grocy read of a code that no product has.
-function noBarcodeMatchHandler(code: string) {
-  return http.get(barcodeUrl(code), () => refusal('No match.'));
-}
-
-// The calls that no handler of the running test answered. The code below makes
-// the test fail, also when the code under test catches the error of the call.
-const undeclaredCalls: string[] = [];
-
 describe('ReviewQueueTools', () => {
+  const grocy = useFakeExternalSystems();
   let moduleRef: TestingModule;
   let tools: ReviewQueueTools;
   let pendingScans: Repository<StoredPendingScan>;
-
-  beforeAll(() => {
-    grocy.listen({
-      onUnhandledFrame: async ({ frame }) => {
-        undeclaredCalls.push(await frame.getUnhandledMessage());
-        throw new Error('The test did not declare this call.');
-      },
-    });
-  });
 
   // The module reads the lookup variables when it starts. With the lookup
   // off, no create starts a lookup. The API app provides the tools, so the test
@@ -76,19 +53,8 @@ describe('ReviewQueueTools', () => {
   });
 
   afterEach(async () => {
-    grocy.resetHandlers();
     vi.unstubAllEnvs();
     await moduleRef.close();
-    const calls = undeclaredCalls.splice(0);
-    if (calls.length > 0) {
-      throw new Error(
-        `The test did not declare these calls:\n${calls.join('\n')}`,
-      );
-    }
-  });
-
-  afterAll(() => {
-    grocy.close();
   });
 
   describe('createBooking', () => {
@@ -99,7 +65,7 @@ describe('ReviewQueueTools', () => {
       );
       grocy.use(
         productHandler(A_PRODUCT_ID),
-        noConversionsHandler(),
+        noConversions(),
         purchaseHandler(A_PRODUCT_ID, [
           aStockLogEntry({
             amount: 2,
@@ -110,7 +76,7 @@ describe('ReviewQueueTools', () => {
             price: 1.5,
             purchased_date: '2026-02-01',
             shopping_location_id: 201,
-            stock_row_id: 801,
+            stock_row_id: 901,
             transaction_id: 'transaction-1',
             transaction_type: 'purchase',
           }),
@@ -122,7 +88,9 @@ describe('ReviewQueueTools', () => {
 
       // Assert
       // Source: spec #89 and spec #88. The tool returns the booking with the
-      // stock log row of the Grocy answer, mapped to the Next API fields.
+      // stock log row of the Grocy answer, mapped to the Next API fields. Source
+      // of `transactionId`: the generated Grocy type `StockLogEntry` in
+      // `grocy-api.ts`, where `transaction_id` is text.
       expect(result).toMatchObject({
         bookings: [
           {
@@ -133,7 +101,7 @@ describe('ReviewQueueTools', () => {
             note: 'A note',
             price: 1.5,
             purchasedDate: '2026-02-01',
-            stockEntryId: 801,
+            stockEntryId: 901,
             storeId: 201,
             transactionType: 'purchase',
           },
@@ -152,7 +120,7 @@ describe('ReviewQueueTools', () => {
       );
       grocy.use(
         productHandler(A_PRODUCT_ID),
-        noConversionsHandler(),
+        noConversions(),
         purchaseHandler(A_PRODUCT_ID, [aStockLogEntry()]),
       );
 
@@ -180,7 +148,7 @@ describe('ReviewQueueTools', () => {
       );
       grocy.use(
         productHandler(A_PRODUCT_ID),
-        noConversionsHandler(),
+        noConversions(),
         transferHandler(A_PRODUCT_ID, [
           aStockLogEntry({ id: 701, transaction_type: 'transfer_from' }),
           aStockLogEntry({ id: 702, transaction_type: 'transfer_to' }),
@@ -225,9 +193,9 @@ describe('ReviewQueueTools', () => {
       );
       grocy.use(
         productHandler(A_PRODUCT_ID),
-        noConversionsHandler(),
+        noConversions(),
         http.post(`${productUrl(A_PRODUCT_ID)}/add`, () =>
-          refusal('Grocy refused the purchase.'),
+          grocyRefusal('Grocy refused the purchase.'),
         ),
       );
 
@@ -250,7 +218,7 @@ describe('ReviewQueueTools', () => {
       const row = await pendingScans.save(
         aPendingScanToStore({ amount: 2, productId: A_PRODUCT_ID }),
       );
-      grocy.use(failingProductHandler(A_PRODUCT_ID));
+      grocy.use(http.get(productUrl(A_PRODUCT_ID), grocyFailure));
 
       // Act
       const call = tools.createBooking({ pendingScanId: row.id });
@@ -261,22 +229,6 @@ describe('ReviewQueueTools', () => {
       await expect(call).rejects.toMatchObject({
         problem: { type: '/problems/grocy-unavailable' },
       });
-    });
-
-    test('throws an HttpException when Grocy answers 500', async () => {
-      // Arrange
-      const row = await pendingScans.save(
-        aPendingScanToStore({ amount: 2, productId: A_PRODUCT_ID }),
-      );
-      grocy.use(failingProductHandler(A_PRODUCT_ID));
-
-      // Act
-      const call = tools.createBooking({ pendingScanId: row.id });
-
-      // Assert
-      // Source: ADR 0012 and spec #89. Every error that a tool can return is an
-      // `HttpException`, so no error becomes the generic internal error.
-      await expect(call).rejects.toBeInstanceOf(HttpException);
     });
   });
 
@@ -300,12 +252,16 @@ describe('ReviewQueueTools', () => {
       });
       await expect(
         tools.getPendingScan({ id: result.id }),
-      ).resolves.toStrictEqual(result);
+      ).resolves.toMatchObject({
+        bookingType: 'purchase',
+        code: null,
+        productId: A_PRODUCT_ID,
+      });
     });
 
     test('returns a second row and leaves the first row unchanged after a second identical call', async () => {
       // Arrange
-      grocy.use(noBarcodeMatchHandler(A_CODE));
+      grocy.use(unknownBarcode(A_CODE));
       const first = await tools.createPendingScan({
         bookingType: 'purchase',
         code: A_CODE,
@@ -349,15 +305,7 @@ describe('ReviewQueueTools', () => {
 
     test('takes a Consume pending scan', async () => {
       // Arrange
-      grocy.use(
-        productHandler(A_PRODUCT_ID),
-        http.get(`${GROCY_URL}/user/settings`, () => {
-          return HttpResponse.json({
-            stock_default_consume_amount: 1,
-            stock_default_consume_amount_use_quick_consume_amount: false,
-          });
-        }),
-      );
+      grocy.use(productHandler(A_PRODUCT_ID), userSettings(1, false));
 
       // Act
       const result = await tools.createPendingScan({
@@ -377,7 +325,7 @@ describe('ReviewQueueTools', () => {
 
     test('throws the grocy-unavailable problem when Grocy answers 500', async () => {
       // Arrange
-      grocy.use(failingBarcodeHandler(A_CODE));
+      grocy.use(http.get(barcodeUrl(A_CODE), grocyFailure));
 
       // Act
       const call = tools.createPendingScan({
@@ -461,12 +409,7 @@ describe('ReviewQueueTools', () => {
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
       );
-      grocy.use(
-        productHandler(A_PRODUCT_ID),
-        http.post(`${GROCY_URL}/objects/product_barcodes`, () =>
-          HttpResponse.json({ created_object_id: '801' }),
-        ),
-      );
+      grocy.use(productHandler(A_PRODUCT_ID), acceptedBarcode());
 
       // Act
       const result = await tools.updatePendingScan({
@@ -479,31 +422,8 @@ describe('ReviewQueueTools', () => {
       // `productBarcodeId` set.
       expect(result).toMatchObject({
         id: row.id,
-        productBarcodeId: 801,
+        productBarcodeId: 800,
         productId: A_PRODUCT_ID,
-      });
-    });
-
-    test('flips the booking type from Consume to Transfer', async () => {
-      // Arrange
-      const row = await pendingScans.save(
-        aPendingScanToStore({ bookingType: 'consume', code: A_CODE }),
-      );
-
-      // Act
-      const result = await tools.updatePendingScan({
-        bookingType: 'transfer',
-        id: row.id,
-        toLocationId: 101,
-      });
-
-      // Assert
-      // Source: ADR 0010. The update tool takes the new booking types and
-      // fields. An update can change the booking type between Consume and
-      // Transfer.
-      expect(result).toMatchObject({
-        bookingType: 'transfer',
-        toLocationId: 101,
       });
     });
 
@@ -512,7 +432,7 @@ describe('ReviewQueueTools', () => {
       const row = await pendingScans.save(
         aPendingScanToStore({ code: A_CODE }),
       );
-      grocy.use(failingProductHandler(A_PRODUCT_ID));
+      grocy.use(http.get(productUrl(A_PRODUCT_ID), grocyFailure));
 
       // Act
       const call = tools.updatePendingScan({

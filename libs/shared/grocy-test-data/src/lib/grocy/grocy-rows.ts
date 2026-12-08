@@ -3,14 +3,16 @@ import type { components } from '@grocy-next/shared-grocy-api';
 type GrocySchemas = components['schemas'];
 
 // Each fake table has its own range of 100 ids, as ADR 0015 decided. Thus
-// two ids never collide. `grocy-stock-rows.ts` holds the range 600 to 699 of
-// the products, the range 700 to 799 of the stock log rows, the range 800 to
-// 899 of the product barcodes, and the range 900 to 999 of the stock entries.
-const ID_RANGE_STARTS = {
+// two ids never collide.
+export const ID_RANGE_STARTS = {
   location: 100,
+  product: 600,
+  productBarcode: 800,
   productGroup: 300,
   quantityUnit: 400,
   quantityUnitConversion: 500,
+  stockEntry: 900,
+  stockLogEntry: 700,
   store: 200,
 } as const;
 

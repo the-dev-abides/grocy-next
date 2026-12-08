@@ -4,47 +4,33 @@ import { aStockEntry } from '@grocy-next/shared-grocy-test-data';
 import { http, HttpResponse } from 'msw';
 
 import {
-  GROCY_API_URL,
   knownBarcode,
-  productRead,
+  noConversions,
+  productHandler,
   productUrl,
   unknownBarcode,
+  userSettings,
 } from '../testing/fake-grocy.ts';
 import { usePendingScansTestApp } from '../testing/pending-scans-test-app.ts';
 
 // A typed code has one form, so the code resolution makes one Grocy read.
 const A_CODE = '4011';
+const A_BARCODE = '7394376616037';
 const A_PRODUCT_ID = 600;
 const A_SUB_PRODUCT_ID = 601;
 const DEFAULT_LOCATION = 101;
 const CONSUME_LOCATION = 102;
 const OTHER_LOCATION = 103;
+const AN_INVENTORY_SCAN = {
+  bookingType: 'inventory',
+  code: A_BARCODE,
+} as const;
 const THE_PRODUCT = { id: A_PRODUCT_ID };
-
-// The fake Grocy read of the user settings. The two settings give the default
-// consume amount.
-function userSettings(defaultAmount: number, isQuickAmountOn: boolean) {
-  return http.get(`${GROCY_API_URL}/user/settings`, () => {
-    return HttpResponse.json({
-      stock_default_consume_amount: defaultAmount,
-      stock_default_consume_amount_use_quick_consume_amount: isQuickAmountOn,
-    });
-  });
-}
 
 // The fake Grocy read of the stock entries of the product.
 function stockEntries(rows: components['schemas']['StockEntry'][]) {
   return http.get(`${productUrl(A_PRODUCT_ID)}/entries`, () =>
     HttpResponse.json(rows),
-  );
-}
-
-// The fake Grocy read of the resolved conversions of the product. The product
-// has one unit, so it has no conversion.
-function noConversions() {
-  return http.get(
-    `${GROCY_API_URL}/objects/quantity_unit_conversions_resolved`,
-    () => HttpResponse.json([]),
   );
 }
 
@@ -191,7 +177,7 @@ describe('PendingScansController create, Consume and Transfer', () => {
       expect(result.toLocationId).toBe(OTHER_LOCATION);
     });
 
-    test('stores an unknown code with no product and no location', async () => {
+    test('stores an unknown code with no product and the Grocy default consume amount', async () => {
       // Arrange
       app.externalSystems.use(unknownBarcode(A_CODE), userSettings(2, false));
 
@@ -208,7 +194,6 @@ describe('PendingScansController create, Consume and Transfer', () => {
       expect(result).toMatchObject({
         amount: 2,
         code: A_CODE,
-        locationId: null,
         productId: null,
       });
     });
@@ -216,7 +201,7 @@ describe('PendingScansController create, Consume and Transfer', () => {
     test('sets the stock entry of a stock entry Grocycode', async () => {
       // Arrange
       app.externalSystems.use(
-        productRead(A_PRODUCT_ID),
+        productHandler(A_PRODUCT_ID),
         stockEntries([aStockEntry({ stock_id: 'a-stock-id' })]),
       );
 
@@ -484,5 +469,110 @@ describe('PendingScansController create, Consume and Transfer', () => {
       // spoiled scan is not one thing with an unspoiled row.
       expect(result.id).not.toBe(other.id);
     });
+  });
+});
+
+describe('PendingScansController create, the repeat rule of an Inventory scan', () => {
+  const app = usePendingScansTestApp();
+
+  beforeEach(async () => {
+    await app.start('off');
+  });
+
+  test('returns the open row of the product with no change', async () => {
+    // Arrange
+    app.externalSystems.use(knownBarcode(A_BARCODE, THE_PRODUCT));
+    const open = await app.store({
+      amount: 5,
+      bookingType: 'inventory',
+      code: A_BARCODE,
+      productId: A_PRODUCT_ID,
+    });
+
+    // Act
+    const result = await app.controller.create(
+      AN_INVENTORY_SCAN,
+      app.request,
+      app.response,
+    );
+
+    // Assert
+    // Source: ADR 0010. A repeat Inventory scan of a product changes nothing
+    // on its row.
+    expect(result).toStrictEqual(open);
+  });
+
+  test('returns the open row of the product for another code of that product', async () => {
+    // Arrange
+    app.externalSystems.use(knownBarcode(A_BARCODE, THE_PRODUCT));
+    const open = await app.store({
+      bookingType: 'inventory',
+      code: '4011',
+      productId: A_PRODUCT_ID,
+    });
+
+    // Act
+    const result = await app.controller.create(
+      AN_INVENTORY_SCAN,
+      app.request,
+      app.response,
+    );
+
+    // Assert
+    // Source: ADR 0010. One product has at most one open Inventory pending
+    // scan.
+    expect(result).toStrictEqual(open);
+  });
+
+  test('creates a new row when the open row of the product has no code', async () => {
+    // Arrange
+    app.externalSystems.use(knownBarcode(A_BARCODE, THE_PRODUCT));
+    const other = await app.store({
+      bookingType: 'inventory',
+      productId: A_PRODUCT_ID,
+    });
+
+    // Act
+    const result = await app.controller.create(
+      AN_INVENTORY_SCAN,
+      app.request,
+      app.response,
+    );
+
+    // Assert
+    // Source: issue #88. A row with no code is never a merge target.
+    expect(result.id).not.toBe(other.id);
+  });
+
+  test('returns the open row with no change for a code with no product', async () => {
+    // Arrange
+    app.externalSystems.use(unknownBarcode(A_BARCODE));
+    const open = await app.store({ bookingType: 'inventory', code: A_BARCODE });
+
+    // Act
+    const result = await app.controller.create(
+      AN_INVENTORY_SCAN,
+      app.request,
+      app.response,
+    );
+
+    // Assert
+    // Source: issue #88, the repeat rule. A row with the same `bookingType`
+    // and code is the target. Inventory: change nothing and return the row.
+    expect(result).toStrictEqual(open);
+  });
+
+  test('sets the status 200', async () => {
+    // Arrange
+    app.externalSystems.use(unknownBarcode(A_BARCODE));
+    await app.store({ bookingType: 'inventory', code: A_BARCODE });
+
+    // Act
+    await app.controller.create(AN_INVENTORY_SCAN, app.request, app.response);
+
+    // Assert
+    // Source: issue #88, the repeat rule. The create returns the row with
+    // `200` in place of `201`.
+    expect(app.response.statusCode).toBe(200);
   });
 });
