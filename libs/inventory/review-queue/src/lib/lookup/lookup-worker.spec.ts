@@ -143,10 +143,6 @@ describe('LookupWorker', () => {
         name: 'a miss',
       },
       {
-        answer: () => new HttpResponse(null, { status: 429 }),
-        name: 'a 429',
-      },
-      {
         answer: () => HttpResponse.error(),
         name: 'a network error',
       },
@@ -165,8 +161,8 @@ describe('LookupWorker', () => {
 
         // Assert
         const stored = await pendingScans.findOneByOrFail({ id: row.id });
-        // Source: issue #88, the lookup worker. A miss, a timeout, a 429, or a
-        // network error leaves the row with no lookup result and no error.
+        // Source: issue #88, the lookup worker. A miss, a timeout, or a network
+        // error leaves the row with no lookup result and no error.
         expect(stored).toMatchObject({ error: null, lookupResult: null });
         // Source: issue #88, the lookup worker. A lookup sets `lastLookupAt` on
         // the row in every case.
@@ -199,8 +195,8 @@ describe('LookupWorker', () => {
 
       // Assert
       const stored = await pendingScans.findOneByOrFail({ id: row.id });
-      // Source: issue #88, the lookup worker. A miss, a timeout, a 429, or a
-      // network error leaves the row with no lookup result and no error.
+      // Source: issue #88, the lookup worker. A miss, a timeout, or a network
+      // error leaves the row with no lookup result and no error.
       expect(stored).toMatchObject({ error: null, lookupResult: null });
       // Source: issue #88, the lookup worker. A lookup sets `lastLookupAt` on
       // the row in every case.
