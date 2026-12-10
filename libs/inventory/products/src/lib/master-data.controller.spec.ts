@@ -1,7 +1,6 @@
 import type { TestingModule } from '@nestjs/testing';
 
 import {
-  activeRowsOf,
   aLocation,
   aProductGroup,
   aQuantityUnit,
@@ -14,32 +13,17 @@ import { setupServer } from 'msw/node';
 
 import { MasterDataController } from './master-data.controller.ts';
 import { ProductsModule } from './products.module.ts';
+import { failingTableHandler, tableHandler } from '../testing/grocy-tables.ts';
 
 const OBJECTS_URL = 'http://grocy.test/api/objects';
 
 const grocy = setupServer();
-
-// The fake Grocy objects endpoint of one table. It applies the `active=1`
-// filter of the request, as Grocy does.
-function tableHandler(table: string, rows: readonly { active: number }[]) {
-  return http.get(`${OBJECTS_URL}/${table}`, ({ request }) =>
-    HttpResponse.json(activeRowsOf(rows, request.url)),
-  );
-}
 
 // The fake Grocy objects endpoint of the conversions. The client reads every
 // row with no filter.
 function conversionTableHandler(rows: readonly { factor: number }[]) {
   return http.get(`${OBJECTS_URL}/quantity_unit_conversions`, () =>
     HttpResponse.json([...rows]),
-  );
-}
-
-// The fake Grocy objects endpoint of one table, when Grocy answers 500.
-function failingTableHandler(table: string) {
-  return http.get(
-    `${OBJECTS_URL}/${table}`,
-    () => new HttpResponse(null, { status: 500 }),
   );
 }
 

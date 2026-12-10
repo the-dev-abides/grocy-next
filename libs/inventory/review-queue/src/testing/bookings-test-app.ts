@@ -10,6 +10,7 @@ import type {
 } from '../lib/storage/stored-pending-scan.ts';
 
 import { BookingsController } from '../lib/bookings.controller.ts';
+import { PendingScansController } from '../lib/pending-scans.controller.ts';
 import { storedPendingScanSchema } from '../lib/storage/stored-pending-scan.ts';
 import { aPendingScanToStore } from './a-pending-scan-to-store.ts';
 import { useFakeExternalSystems } from './fake-external-systems.ts';
@@ -17,11 +18,14 @@ import { compileReviewQueueModule } from './review-queue-test-module.ts';
 
 // The bookings controller under test on the real services and a real database
 // that runs in memory. Each start gets a new empty database. The lookup is
-// off, so no row starts a lookup.
+// off, so no row starts a lookup. No operation of the bookings controller
+// reads a pending scan, so a test reads the queue through the list of the
+// pending scans controller.
 export class BookingsTestApp {
   private moduleRef!: TestingModule;
+  private pendingScans!: Repository<StoredPendingScan>;
   controller!: BookingsController;
-  pendingScans!: Repository<StoredPendingScan>;
+  pendingScansController!: PendingScansController;
 
   constructor(readonly externalSystems: SetupServer) {}
 
@@ -33,6 +37,7 @@ export class BookingsTestApp {
     vi.stubEnv('BARCODE_LOOKUP', 'off');
     this.moduleRef = await compileReviewQueueModule();
     this.controller = this.moduleRef.get(BookingsController);
+    this.pendingScansController = this.moduleRef.get(PendingScansController);
     this.pendingScans = this.moduleRef
       .get(DataSource)
       .getRepository(storedPendingScanSchema);

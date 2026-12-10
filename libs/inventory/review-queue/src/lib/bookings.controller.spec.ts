@@ -15,7 +15,7 @@ import {
   productHandler,
   productUrl,
   purchaseHandler,
-  recordedBooking,
+  recordBookingBodies,
   resolvedConversions,
 } from '../testing/fake-grocy.ts';
 
@@ -120,12 +120,10 @@ describe('BookingsController create, the rules of every booking type', () => {
       productId: A_PRODUCT_ID,
       transactionId: '1001',
     });
-    // Source: ADR 0010 and issue #99. On success the row is deleted. No
-    // operation of the bookings controller reads a pending scan, so this test
-    // reads the table.
-    await expect(app.pendingScans.findOneBy({ id: row.id })).resolves.toBe(
-      null,
-    );
+    // Source: ADR 0010 and issue #99. On success the row is deleted.
+    await expect(app.pendingScansController.list()).resolves.toStrictEqual({
+      items: [],
+    });
   });
 
   test('keeps the pending scan with the Grocy message when Grocy refuses the booking', async () => {
@@ -150,11 +148,10 @@ describe('BookingsController create, the rules of every booking type', () => {
       },
     });
     // Source: ADR 0010 and issue #99. On a Grocy 400 the row stays, and
-    // `error` gets the Grocy message. No operation of the bookings controller
-    // reads a pending scan, so this test reads the table.
-    await expect(
-      app.pendingScans.findOneBy({ id: row.id }),
-    ).resolves.toMatchObject({ error: 'The location is not valid.' });
+    // `error` gets the Grocy message.
+    await expect(app.pendingScansController.list()).resolves.toMatchObject({
+      items: [{ error: 'The location is not valid.', id: row.id }],
+    });
   });
 
   test('keeps the pending scan with no message when Grocy answers 500 to the booking', async () => {
@@ -173,12 +170,10 @@ describe('BookingsController create, the rules of every booking type', () => {
     // Source: ADR 0014 and issue #99. On a Grocy 500 the response is
     // `/problems/grocy-unavailable`.
     await expect(call).rejects.toMatchObject(GROCY_UNAVAILABLE);
-    // Source: issue #99. On a Grocy 500 the row stays with no error. No
-    // operation of the bookings controller reads a pending scan, so this test
-    // reads the table.
-    await expect(app.pendingScans.findOneBy({ id: row.id })).resolves.toEqual(
-      row,
-    );
+    // Source: issue #99. On a Grocy 500 the row stays with no error.
+    await expect(app.pendingScansController.list()).resolves.toEqual({
+      items: [row],
+    });
   });
 
   test('throws the grocy-unavailable problem when Grocy answers 500 to the product read', async () => {
@@ -227,7 +222,7 @@ describe('BookingsController create, a Purchase', () => {
       app.externalSystems.use(
         productHandler(A_PRODUCT_ID, PACK_PRODUCT),
         SIX_PIECES_A_PACK,
-        recordedBooking(PURCHASE_URL, bodies),
+        recordBookingBodies(PURCHASE_URL, bodies),
       );
       const row = await app.store({
         amount: 2,
@@ -252,7 +247,7 @@ describe('BookingsController create, a Purchase', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID, PACK_PRODUCT),
       SIX_PIECES_A_PACK,
-      recordedBooking(PURCHASE_URL, bodies),
+      recordBookingBodies(PURCHASE_URL, bodies),
     );
     const row = await app.store({
       amount: 2,
@@ -275,7 +270,7 @@ describe('BookingsController create, a Purchase', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID, PACK_PRODUCT),
       SIX_PIECES_A_PACK,
-      recordedBooking(PURCHASE_URL, bodies),
+      recordBookingBodies(PURCHASE_URL, bodies),
     );
     const row = await app.store({
       amount: 2,
@@ -300,7 +295,7 @@ describe('BookingsController create, a Purchase', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID, PACK_PRODUCT),
       SIX_PIECES_A_PACK,
-      recordedBooking(PURCHASE_URL, bodies),
+      recordBookingBodies(PURCHASE_URL, bodies),
     );
     const row = await app.store({
       amount: 2,
@@ -325,7 +320,7 @@ describe('BookingsController create, a Purchase', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID),
       noConversions(),
-      recordedBooking(PURCHASE_URL, bodies),
+      recordBookingBodies(PURCHASE_URL, bodies),
     );
     const row = await app.store({
       amount: 1,
@@ -399,12 +394,10 @@ describe('BookingsController create, an Inventory', () => {
       productId: A_PRODUCT_ID,
       transactionId: null,
     });
-    // Source: ADR 0010 and issue #102. The accept removes the row. No
-    // operation of the bookings controller reads a pending scan, so this test
-    // reads the table.
-    await expect(app.pendingScans.findOneBy({ id: row.id })).resolves.toBe(
-      null,
-    );
+    // Source: ADR 0010 and issue #102. The accept removes the row.
+    await expect(app.pendingScansController.list()).resolves.toStrictEqual({
+      items: [],
+    });
   });
 
   test.each([
@@ -417,7 +410,7 @@ describe('BookingsController create, an Inventory', () => {
       const bodies: unknown[] = [];
       app.externalSystems.use(
         productWithStock(4),
-        recordedBooking(INVENTORY_URL, bodies),
+        recordBookingBodies(INVENTORY_URL, bodies),
       );
       const row = await app.store({
         amount,
@@ -467,12 +460,10 @@ describe('BookingsController create, an Inventory', () => {
       bookingType: 'inventory',
       transactionId: '1002',
     });
-    // Source: issue #102 and issue #99. On success the row is deleted. No
-    // operation of the bookings controller reads a pending scan, so this test
-    // reads the table.
-    await expect(app.pendingScans.findOneBy({ id: row.id })).resolves.toBe(
-      null,
-    );
+    // Source: issue #102 and issue #99. On success the row is deleted.
+    await expect(app.pendingScansController.list()).resolves.toStrictEqual({
+      items: [],
+    });
   });
 
   test('throws the grocy-unavailable problem when Grocy answers 500 to the inventory', async () => {

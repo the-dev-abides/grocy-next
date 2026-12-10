@@ -1,7 +1,4 @@
-import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
 
 import { apiServer } from '../../testing/api-server';
 import { masterDataHandlers } from '../../testing/master-data-handlers';
@@ -15,25 +12,13 @@ import {
   noConversionsHandler,
   productHandler,
 } from '../../testing/pending-scan-handlers';
+import { renderReviewQueuePage } from '../../testing/render-review-queue-page';
 import {
   pickChoice,
   shownNames,
   tableRow,
   tableRows,
 } from '../../testing/review-queue-screen';
-import { setupStore } from '../store';
-import { ReviewQueuePage } from './review-queue-page';
-
-// The page in a new store and a memory router.
-function renderPage() {
-  render(
-    <Provider store={setupStore()}>
-      <MemoryRouter initialEntries={['/review-queue']}>
-        <ReviewQueuePage />
-      </MemoryRouter>
-    </Provider>,
-  );
-}
 
 describe('ReviewQueuePage', () => {
   test('the queue lists the pending scans of all four booking types, newest first', async () => {
@@ -71,7 +56,7 @@ describe('ReviewQueuePage', () => {
     );
 
     // Act
-    renderPage();
+    renderReviewQueuePage();
 
     // Assert
     // Source: issue #166, story 67, and issue #99. The queue lists every
@@ -101,7 +86,7 @@ describe('ReviewQueuePage', () => {
       noConversionsHandler(),
       listHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRows();
 
     // Act
@@ -140,7 +125,7 @@ describe('ReviewQueuePage', () => {
       noConversionsHandler(),
       listHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRows();
 
     // Act
@@ -180,7 +165,7 @@ describe('ReviewQueuePage', () => {
       noConversionsHandler(),
       listHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRows();
 
     // Act
@@ -219,7 +204,7 @@ describe('ReviewQueuePage', () => {
       noConversionsHandler(),
       listHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRows();
 
     // Act
@@ -251,7 +236,7 @@ describe('ReviewQueuePage', () => {
       listHandler(rows),
       productHandler([aProduct({ id: 600, name: 'Apples' })]),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRow('Apples');
 
     // Act

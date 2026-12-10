@@ -1,22 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
-
-import type { PendingScan } from './api/next-api';
 
 import { apiServer } from '../testing/api-server';
 import { masterDataHandlers } from '../testing/master-data-handlers';
 import { aPendingScan } from '../testing/next-api-rows';
+import { listHandler } from '../testing/pending-scan-handlers';
 import { App } from './app';
 import { setupStore } from './store';
-
-// The fake pending scan list. It returns the rows of the test.
-function listHandler(rows: readonly PendingScan[]) {
-  return http.get('/api/v2/pending-scans', () =>
-    HttpResponse.json({ items: rows }),
-  );
-}
 
 // The app in a new store and a memory router, at the Stock page. The page is a
 // different boundary. The test gives empty answers to its reads and checks

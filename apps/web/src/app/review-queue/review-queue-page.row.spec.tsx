@@ -1,8 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
 
 import type {
   CreateProduct,
@@ -27,20 +25,8 @@ import {
   refusedAcceptHandler,
   updateHandler,
 } from '../../testing/pending-scan-handlers';
+import { renderReviewQueuePage } from '../../testing/render-review-queue-page';
 import { shownNames, tableRow } from '../../testing/review-queue-screen';
-import { setupStore } from '../store';
-import { ReviewQueuePage } from './review-queue-page';
-
-// The page in a new store and a memory router.
-function renderPage() {
-  render(
-    <Provider store={setupStore()}>
-      <MemoryRouter initialEntries={['/review-queue']}>
-        <ReviewQueuePage />
-      </MemoryRouter>
-    </Provider>,
-  );
-}
 
 // The lookup result of UPC 196633911698 from issue #131: a bag of 4450 g.
 function rolledOatsLookup(): LookupResult {
@@ -77,7 +63,7 @@ describe('ReviewQueuePage', () => {
       updateHandler(rows, bodies),
       productHandler([aProduct({ id: 600, name: 'Oat drink' })]),
     );
-    renderPage();
+    renderReviewQueuePage();
     const row = await tableRow('Oat milk');
     await user.click(within(row).getByRole('button', { name: 'Pick product' }));
     await user.type(
@@ -129,7 +115,7 @@ describe('ReviewQueuePage', () => {
       noConversionsHandler(),
       listHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     const row = await tableRow('Rolled oats');
 
     // Act
@@ -207,7 +193,7 @@ describe('ReviewQueuePage', () => {
       updateHandler(rows, updates),
       productHandler([created]),
     );
-    renderPage();
+    renderReviewQueuePage();
     const row = await tableRow('Rolled oats');
     await user.click(within(row).getByRole('button', { name: 'New product' }));
     const form = await screen.findByRole('dialog', { name: 'New product' });
@@ -265,7 +251,7 @@ describe('ReviewQueuePage', () => {
       productHandler([aProduct({ id: 600, name: 'Apples' })]),
       acceptHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     const row = await tableRow('Apples');
 
     // Act
@@ -298,7 +284,7 @@ describe('ReviewQueuePage', () => {
       ]),
       updateHandler(rows, bodies),
     );
-    renderPage();
+    renderReviewQueuePage();
     const row = await tableRow('Apples');
     const countField = await within(row).findByRole('spinbutton', {
       name: 'Count in pack',
@@ -341,7 +327,7 @@ describe('ReviewQueuePage', () => {
       productHandler([aProduct({ id: 600, name: 'Apples' })]),
       refusedAcceptHandler(rows, 'The location does not exist'),
     );
-    renderPage();
+    renderReviewQueuePage();
     const row = await tableRow('Apples');
 
     // Act
@@ -372,7 +358,7 @@ describe('ReviewQueuePage', () => {
       listHandler(rows),
       deleteHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     const row = await tableRow('Apples');
 
     // Act

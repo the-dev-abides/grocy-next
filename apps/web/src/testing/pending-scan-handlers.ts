@@ -37,11 +37,13 @@ export function productHandler(products: readonly Product[]) {
 }
 
 // The fake update call. It keeps each body in `bodies` and changes the row in
-// the rows of the test. As the real server does, an update clears the error,
-// and a new product clears the write-in name.
+// the rows of the test. As the real server does, an update clears the error.
+// An update that sets a product on a row that had none, or changes it, also
+// clears the write-in name and the unit. The fake does not copy the default
+// location of the product.
 export function updateHandler(
   rows: readonly PendingScan[],
-  bodies: UpdatePendingScan[],
+  bodies: UpdatePendingScan[] = [],
 ) {
   return http.patch<{ id: string }, UpdatePendingScan>(
     `${PENDING_SCANS_URL}/:id`,
@@ -52,8 +54,10 @@ export function updateHandler(
       }
       const body = await request.json();
       bodies.push(body);
+      const previousProductId = row.productId;
       Object.assign(row, body, { error: null });
-      if (body.productId !== undefined) {
+      if (row.productId !== null && row.productId !== previousProductId) {
+        row.quantityUnitId = null;
         row.writeInName = null;
       }
       return HttpResponse.json(row);
