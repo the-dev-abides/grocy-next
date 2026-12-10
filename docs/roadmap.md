@@ -42,9 +42,10 @@ designed and built. The roadmap has no end. It lists the milestones known on
 
 The roadmap groups the work by domain. The domain list is a working list, not
 a decision. The build of each milestone settles its domains and subdomains.
-The working list is: Inventory (Products, Stock,
-Shopping list, Review queue), Recipes (Recipes, Meal plan), Household (Chores,
-Tasks, Batteries, Equipment), Users, and the Mealie link.
+The working list is: Catalogue, Stock, Shopping, Intake, Recipes (Recipes,
+Meal plan), Upkeep (Chores, Batteries, Tasks), Equipment, Users, and the
+Mealie link. The architecture overview gives the subdomains of each domain
+and the order in which the domains call each other.
 
 ## Milestones
 
@@ -53,13 +54,13 @@ Tasks, Batteries, Equipment), Users, and the Mealie link.
 3. Consume and transfer
 4. Assistant tools
 5. Mealie link
-6. Inventory UI
+6. Catalogue, Stock, and Shopping UI
 7. Recipes UI
-8. Household UI
+8. Upkeep and Equipment UI
 9. Users and System UI
-10. Inventory storage and legacy API
+10. Catalogue, Stock, Shopping, and Intake storage and legacy API
 11. Recipes storage and legacy API
-12. Household storage and legacy API
+12. Upkeep and Equipment storage and legacy API
 13. Users and System storage, legacy API, and the switch
 14. Change log and undo
 15. Authentication and multi-user
@@ -145,7 +146,7 @@ data owner. Each milestone builds the screens of one domain and the shared
 services that those screens need. UI parity is reached at the end of
 milestone 9.
 
-### 6. Inventory UI
+### 6. Catalogue, Stock, and Shopping UI
 
 Every function of the Grocy Stock, Shopping list, and master data screens:
 products, barcodes, quantity units, conversions, locations, stores, and
@@ -169,7 +170,7 @@ recipe labels, Calendar for the meal plan.
 Exit condition: every function of the Grocy Recipes and Meal plan screens is
 in Grocy Next.
 
-### 8. Household UI
+### 8. Upkeep and Equipment UI
 
 Every function of the Grocy Chores, Tasks, Batteries, Equipment, and Calendar
 screens. Shared services as needed: Files for equipment documents, Print for
@@ -195,18 +196,18 @@ those milestones tests its legacy API against an imported copy of the
 household data. Milestone 13 does the import and the switch. API parity is
 reached at the end of milestone 13.
 
-### 10. Inventory storage and legacy API
+### 10. Catalogue, Stock, Shopping, and Intake storage and legacy API
 
-The Grocy Next storage and the Next API for Products, Stock, Shopping list,
-and Review queue, on the Grocy Next entity model, and every Inventory
-operation of the legacy API. The Grocy Next stock logic fixes the four Grocy
+The Grocy Next storage and the Next API for Catalogue, Stock, Shopping, and
+Intake, on the Grocy Next entity model, and every legacy API operation of
+these domains. The Grocy Next stock logic fixes the four Grocy
 stock service defects: the consume amount check through a parent counts the
 sub-product stock, the open check does the same, the sub-product's "disable
 open" setting decides on an open through a parent, and an optional
 per-product setting marks a stock entry as opened on the first partial
 consume. Tare weight is a Grocy Next rule from this milestone on.
 
-Exit condition: every Inventory operation of the legacy API responds from
+Exit condition: every legacy API operation of these domains responds from
 Grocy Next storage on an imported copy of the household data.
 
 ### 11. Recipes storage and legacy API
@@ -217,12 +218,12 @@ Recipes and Meal plan operation of the legacy API.
 Exit condition: every Recipes and Meal plan operation of the legacy API
 responds from Grocy Next storage on an imported copy of the household data.
 
-### 12. Household storage and legacy API
+### 12. Upkeep and Equipment storage and legacy API
 
 The Grocy Next storage and the Next API for Chores, Tasks, Batteries, and
-Equipment, and every Household operation of the legacy API.
+Equipment, and every legacy API operation of these domains.
 
-Exit condition: every Household operation of the legacy API responds from
+Exit condition: every legacy API operation of these domains responds from
 Grocy Next storage on an imported copy of the household data.
 
 ### 13. Users and System storage, legacy API, and the switch
@@ -230,8 +231,9 @@ Grocy Next storage on an imported copy of the household data.
 The Grocy Next storage and the Next API for Users, permissions, user settings,
 and the shared services that still read Grocy. The remaining legacy API
 operations: System, Files, Calendar, Print, OpenAPI, and the generic entity
-operations. The API-based data migration from a running Grocy v4.7.1
-instance, with no loss. This milestone reaches API parity, and so parity.
+operations. The Grocy API keys, so that a Grocy client authenticates to the
+legacy API as it does with Grocy. The API-based data migration from a running
+Grocy v4.7.1 instance, with no loss. This milestone reaches API parity, and so parity.
 
 Exit condition: the household data is imported from the running Grocy, every
 operation of the Grocy v4.7.1 API responds from Grocy Next, and Grocy is
@@ -253,8 +255,9 @@ type from the log.
 
 ### 15. Authentication and multi-user
 
-Grocy Next reaches API parity with the Grocy user model and the Grocy
-permission set. This milestone decides what multi-user means beyond that.
+Grocy Next reaches API parity with the Grocy user model, the Grocy
+permission set, and the Grocy API keys. This milestone adds the user login
+and decides what multi-user means beyond that.
 The maintainer settles the scope at its start.
 
 Exit condition: open. The maintainer sets it at the start of the milestone.
@@ -293,7 +296,7 @@ with no typed amount.
 | Human: smart scale                                                                                           | 16                                       |
 | Human: tare weight on consume                                                                                | 3 through Grocy; 10 as a Grocy Next rule |
 | Human: Grocy is the primary source of truth                                                                  | Companion stretch, until 13              |
-| Human: Mealie is the secondary source of truth, "I made this"                                                | 5                                        |
+| Human: Mealie is an optional source of truth for recipes, "I made this"                                      | 5                                        |
 | Human: the four stock service defects                                                                        | 10                                       |
 | Assistant 3.1 general behaviour                                                                              | Rule, from 4                             |
 | Assistant 3.2 bulk operations                                                                                | 4                                        |
@@ -315,4 +318,5 @@ with no typed amount.
 | Implied: theme                                                                                               | 2                                        |
 | Grocy Recipes and Meal plan areas                                                                            | 7 and 11                                 |
 | Localization                                                                                                 | 6, mechanism and the Grocy translations  |
+| Grocy API keys for the legacy API                                                                            | 13                                       |
 | Authentication and multi-user                                                                                | 15                                       |

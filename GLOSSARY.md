@@ -45,10 +45,10 @@ _Avoid_: barcode (when you mean the link), EAN, UPC, PLU (names of code
 formats)
 
 **Conversion**:
-A factor from one quantity unit to another. A general conversion applies to
+A factor from one quantity unit to another. A household conversion applies to
 every product. A product conversion applies to one product and wins over the
-general conversion.
-_Avoid_: ratio, unit mapping
+household conversion.
+_Avoid_: ratio, unit mapping, general conversion
 
 **Parent product**:
 A product that groups sub-products. The stock of the sub-products counts
@@ -83,6 +83,7 @@ _Avoid_: move, relocate
 **Inventory**:
 The stock workflow that sets the stock amount of a product to a counted
 amount. Grocy books the difference as one new stock entry or as a consume.
+Inventory is not the name of a domain.
 _Avoid_: audit, stocktake, count, correction (a correction is the Grocy name
 of the booking, not of the workflow)
 
@@ -98,6 +99,41 @@ One cluster of data and rules inside a domain. Other subdomains point at it
 by id only.
 _Avoid_: module, service, component, cluster (a cluster is the Grocy table
 grouping in the research)
+
+**Catalogue**:
+The domain that holds what the household can stock and how it is measured:
+the products, the product barcodes, the quantity units, the conversions, and
+the product groups.
+_Avoid_: master data (a Grocy menu group), products (one part of the
+catalogue), inventory
+
+**Stock**:
+The domain that holds where things are and how much: the locations, the
+stock entries, the bookings, the transactions, and the stock rules.
+_Avoid_: inventory, pantry
+
+**Shopping**:
+The domain that holds what to buy and where: the shopping list and the
+stores.
+_Avoid_: purchasing (a purchase is a stock workflow)
+
+**Intake**:
+The domain that gets data into Grocy Next fast: the pending scans, the
+barcode lookup, and the review queue. It ends when it hands a booking to
+Stock or a new product to Catalogue.
+_Avoid_: scanning (an action inside Intake), import (the data migration from
+Grocy), inbox
+
+**Upkeep**:
+The domain of the recurring and one-time work of the household: the chores,
+the batteries, and the tasks. They share one model with three types. A
+battery charge is a tracked execution, and a task is the one-time type.
+_Avoid_: household (the people who use Grocy Next), maintenance, routine
+
+**Equipment**:
+The domain that holds one record for each piece of equipment: free-form
+notes and its manuals.
+_Avoid_: appliance, device, asset
 
 **Review queue**:
 The list of pending scans that wait for the user's decision. The user accepts
@@ -125,6 +161,21 @@ _Avoid_: scanner (alone), barcode gun, keyboard wedge
 The field of a pending scan that says which booking the accept makes: a
 purchase, an inventory, a consume, or a transfer. The scan screen sets it.
 _Avoid_: workflow (as a field name), transaction type (the Grocy field), mode
+
+**Flip**:
+The change of a pending scan from Consume to Transfer, or from Transfer to
+Consume. The pending scan keeps all its other fields. A Purchase and an
+Inventory have no flip.
+_Avoid_: toggle, switch (the switch sets the booking type of the next scan),
+convert
+
+**Stock entry lines**:
+The preview under a Consume or Transfer pending scan in the review queue. It
+shows the stock entries that the accept takes, with the stock after the
+older pending scans that share these stock entries. The stock plan is the
+calculation behind the lines. It is a display only. The accept does not use
+it.
+_Avoid_: allocation, reservation, pick list
 
 **Write-in name**:
 A product name that the user types on a scan screen for a pending scan that

@@ -1,115 +1,49 @@
 import { render, screen, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
-import { App } from './app';
-import { store } from './store';
 
-// The tests render the app with the real store at one route and check what
-// the shell and the page show. The product list request has no API to reach
-// in the test, so the page shows its error text. The product list is proven
-// against a running Grocy instance, not here. The end-to-end tests follow
-// the links and check the sidebar states by screen width.
-function renderAt(path: string) {
+import { apiServer } from '../testing/api-server';
+import { masterDataHandlers } from '../testing/master-data-handlers';
+import { aPendingScan } from '../testing/next-api-rows';
+import { listHandler } from '../testing/pending-scan-handlers';
+import { App } from './app';
+import { setupStore } from './store';
+
+// The app in a new store and a memory router, at the Stock page. The page is a
+// different boundary. The test gives empty answers to its reads and checks
+// nothing inside it.
+function renderApp() {
   render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={[path]}>
+    <Provider store={setupStore()}>
+      <MemoryRouter initialEntries={['/stock']}>
         <App />
       </MemoryRouter>
     </Provider>,
   );
 }
 
-describe('the web app', () => {
-  it.each([
-    ['/', 'Review queue'],
-    ['/review-queue', 'Review queue'],
-    ['/scan/purchase', 'Purchase'],
-    ['/scan/inventory', 'Inventory'],
-    ['/stock', 'Products'],
-    ['/no-such-page', 'Review queue'],
-  ])('opens the path %s with the page title %s', (path, title) => {
-    renderAt(path);
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: title }),
-    ).toBeDefined();
-  });
-
-  it('renders the product list of milestone 1 under /stock', async () => {
-    renderAt('/stock');
-
-    expect(
-      await screen.findByText(
-        'The product list did not load. Check that the API runs and that Grocy answers.',
-      ),
-    ).toBeDefined();
-  });
-
-  it('renders the review queue under /review-queue', async () => {
-    renderAt('/review-queue');
-
-    expect(
-      await screen.findByText(
-        'The review queue did not load. Check that the API runs.',
-      ),
-    ).toBeDefined();
-    expect(screen.getByText(/Contains data from/).textContent).toBe(
-      'Contains data from Open Food Facts, available under the Open Database License.',
+describe('App', () => {
+  test('the review queue item in the sidebar shows the count of pending scans', async () => {
+    // Arrange
+    apiServer.use(
+      ...masterDataHandlers(),
+      listHandler([
+        aPendingScan({ bookingType: 'purchase', id: 700 }),
+        aPendingScan({ bookingType: 'inventory', id: 701 }),
+        aPendingScan({ bookingType: 'consume', id: 702 }),
+      ]),
     );
-    expect(
-      screen
-        .getByRole('link', { name: 'Open Food Facts' })
-        .getAttribute('href'),
-    ).toBe('https://world.openfoodfacts.org/');
-  });
 
-  it('shows the sidebar with the scan items, the review queue, and the stock item', () => {
-    renderAt('/review-queue');
+    // Act
+    renderApp();
 
-    const sidebar = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(sidebar).getByText('Scan')).toBeDefined();
-    expect(within(sidebar).getByText('Stock')).toBeDefined();
-    expect(
-      within(sidebar).getByRole('link', { name: 'Purchase' }),
-    ).toBeDefined();
-    expect(
-      within(sidebar).getByRole('link', { name: 'Inventory' }),
-    ).toBeDefined();
-    expect(
-      within(sidebar).getByRole('link', { name: 'Products' }),
-    ).toBeDefined();
-    expect(
-      within(sidebar).getByRole('link', {
-        current: 'page',
-        name: 'Review queue',
-      }),
-    ).toBeDefined();
-  });
-
-  it('marks the stock item as the current page under /stock', () => {
-    renderAt('/stock');
-
-    const sidebar = screen.getByRole('navigation', { name: 'Main' });
-    expect(
-      within(sidebar).getByRole('link', { current: 'page', name: 'Products' }),
-    ).toBeDefined();
-    expect(
-      within(sidebar).queryByRole('link', {
-        current: 'page',
-        name: 'Review queue',
-      }),
-    ).toBeNull();
-  });
-
-  it('shows the two scan buttons in the top bar', () => {
-    renderAt('/review-queue');
-
-    const topBar = screen.getByRole('banner');
-    expect(
-      within(topBar).getByRole('link', { name: 'Purchase' }),
-    ).toBeDefined();
-    expect(
-      within(topBar).getByRole('link', { name: 'Inventory' }),
-    ).toBeDefined();
+    // Assert
+    const sidebar = screen.getByRole('complementary', { name: 'Sidebar' });
+    const reviewQueueItem = within(sidebar).getByRole('link', {
+      name: /Review queue/u,
+    });
+    // Source: ADR 0013, issue #88 story 5, and spec #166 story 84. The review
+    // queue item shows the count of pending scans as a badge.
+    expect(await within(reviewQueueItem).findByText('3')).toBeInTheDocument();
   });
 });

@@ -76,7 +76,11 @@ const AXIOS_CALLER_FILES = ['**/grocy/grocy-client.ts', '**/lookup/**'];
 
 // The Grocy API shapes and the Claude Code hook protocol. Their fields are
 // snake_case.
-const SNAKE_CASE_SHAPE_FILES = ['**/grocy/**', 'tools/checks/**'];
+const SNAKE_CASE_SHAPE_FILES = [
+  '**/grocy/**',
+  'tools/checks/**',
+  ...TEST_FILES,
+];
 
 const LIBRARY_TYPES = [
   'type:feature',
@@ -231,6 +235,7 @@ const config = [
       // The RTK Query OpenAPI code generator writes this file. No person
       // edits it. The target `web:generate-api` writes it again.
       'apps/web/src/app/api/next-api.ts',
+      'libs/shared/grocy-api/src/grocy-api.ts',
     ],
   },
 
