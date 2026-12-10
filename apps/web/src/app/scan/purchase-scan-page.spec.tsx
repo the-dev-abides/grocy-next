@@ -4,15 +4,16 @@ import { http, HttpResponse } from 'msw';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
-import type {
-  CreatePendingScan,
-  PendingScan,
-  UpdatePendingScan,
-} from '../api/next-api';
+import type { CreatePendingScan, PendingScan } from '../api/next-api';
 
 import { apiServer } from '../../testing/api-server';
 import { masterDataHandlers } from '../../testing/master-data-handlers';
 import { aPendingScan, aProductListItem } from '../../testing/next-api-rows';
+import {
+  deleteHandler,
+  listHandler,
+  updateHandler,
+} from '../../testing/pending-scan-handlers';
 import { setupStore } from '../store';
 import { PurchaseScanPage } from './purchase-scan-page';
 
@@ -21,11 +22,6 @@ const PENDING_SCANS_URL = '/api/v2/pending-scans';
 const FIRST_PENDING_SCAN_ID = 700;
 
 const MERGE_TIME = '2026-01-15T10:05:00.000Z';
-
-// The fake pending scan list. It reads the rows of the test.
-function listHandler(rows: readonly PendingScan[]) {
-  return http.get(PENDING_SCANS_URL, () => HttpResponse.json({ items: rows }));
-}
 
 // The fake create call of a Purchase, with the rules of issues #93 and #94.
 // A code in `products` resolves to that product id. Any other code has no
@@ -58,36 +54,6 @@ function createHandler(
       });
       rows.push(row);
       return HttpResponse.json(row, { status: 201 });
-    },
-  );
-}
-
-// The fake update call. It changes the row in the rows of the test.
-function updateHandler(rows: readonly PendingScan[]) {
-  return http.patch<{ id: string }, UpdatePendingScan>(
-    `${PENDING_SCANS_URL}/:id`,
-    async ({ params, request }) => {
-      const row = rows.find(({ id }) => String(id) === params.id);
-      if (row === undefined) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      Object.assign(row, await request.json());
-      return HttpResponse.json(row);
-    },
-  );
-}
-
-// The fake delete call. It removes the row from the rows of the test.
-function deleteHandler(rows: PendingScan[]) {
-  return http.delete<{ id: string }>(
-    `${PENDING_SCANS_URL}/:id`,
-    ({ params }) => {
-      const row = rows.find(({ id }) => String(id) === params.id);
-      if (row === undefined) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      rows.splice(rows.indexOf(row), 1);
-      return HttpResponse.json(row);
     },
   );
 }
