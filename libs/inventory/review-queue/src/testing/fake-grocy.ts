@@ -6,6 +6,7 @@ import {
   aProduct,
   aProductBarcode,
   aProductDetailsResponse,
+  aStockLogEntry,
   aUserSettings,
 } from '@grocy-next/shared-grocy-test-data';
 import { http, HttpResponse } from 'msw';
@@ -124,6 +125,26 @@ export function inventoryHandler(
 ) {
   return http.post(`${productUrl(productId)}/inventory`, () =>
     HttpResponse.json(entries),
+  );
+}
+
+// The fake Grocy booking at the address that the test gives. It puts each body
+// that Grocy gets in the list of the test and answers with one stock log row.
+export function recordedBooking(url: string, bodies: unknown[]) {
+  return http.post(url, async ({ request }) => {
+    bodies.push(await request.json());
+    return HttpResponse.json([aStockLogEntry()]);
+  });
+}
+
+// The fake Grocy read of the stock entries of a product, with the rows that
+// the test gives.
+export function stockEntriesHandler(
+  productId: number,
+  rows: GrocySchemas['StockEntry'][],
+) {
+  return http.get(`${productUrl(productId)}/entries`, () =>
+    HttpResponse.json(rows),
   );
 }
 
