@@ -1,4 +1,5 @@
 import type {
+  LookupResult,
   PendingScan,
   Product,
   ProductListItem,
@@ -50,6 +51,25 @@ export function aPendingScan(
     toLocationId: null,
     updatedAt: SCAN_TIME,
     writeInName: null,
+    ...overrides,
+  };
+}
+
+// This function makes one lookup result of a pending scan. The default result
+// has a name only: no brand, no quantity text, and no net quantity.
+export function aLookupResult(
+  overrides: Partial<LookupResult> = {},
+): LookupResult {
+  return {
+    brand: null,
+    imageUrl: null,
+    name: 'A looked-up product',
+    netQuantity: null,
+    netQuantityUnit: null,
+    packageShapes: [],
+    quantityText: null,
+    service: 'Open Food Facts',
+    sourceUrl: 'https://world.openfoodfacts.org/product/0000000000000',
     ...overrides,
   };
 }
