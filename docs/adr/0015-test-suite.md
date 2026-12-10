@@ -42,6 +42,11 @@ the internals of a module, and the tests stay the same.
   start it.
 - A page of the web app is a boundary. The user starts it.
 - A guard is a boundary. An HTTP request starts it.
+- An MCP tool file is a boundary. An MCP request starts it.
+- The problem filter is a boundary. Nest starts it when a request or a tool
+  call throws an exception.
+- The validation pipe is a boundary. Nest starts it for each parameter of a
+  request.
 - A NestJS module is not a boundary. It only connects code for dependency
   injection.
 - A file of helper code is not a boundary. It is an internal file.
@@ -105,6 +110,13 @@ The approved files:
 - For a page, the test does the actions of a user.
 - For a guard, the test applies the guard to a small controller in the test.
   The test sends a request through Nest in memory, with no network.
+- For an MCP tool, the test calls the tool method directly.
+- A tool test checks the exception that the method throws. It does not check
+  the error body of the tool.
+- A tool spec checks only the result of each tool and the rules of the tool
+  itself. The controller spec holds the rules of the service.
+- For the problem filter and the validation pipe, the test applies the unit
+  to a small controller in the test, as a guard test does.
 - The test does not call a private function.
 - The NestJS test module builds the controller with the real
   services.

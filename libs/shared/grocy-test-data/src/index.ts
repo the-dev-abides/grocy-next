@@ -4,6 +4,7 @@ export {
   aProductGroup,
   aQuantityUnit,
   aQuantityUnitConversion,
+  aResolvedConversion,
   aStore,
 } from './lib/grocy/grocy-rows.ts';
 export {

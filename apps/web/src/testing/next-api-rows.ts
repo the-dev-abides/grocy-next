@@ -1,17 +1,22 @@
 import type {
+  LookupResult,
   PendingScan,
   Product,
   ProductListItem,
+  StockEntry,
+  SubProductStockEntry,
 } from '../app/api/next-api';
 
 // The builders of the fake rows of the Next API. Each fake table has its own
 // range of 100 ids, as ADR 0015 decided. The library
 // `@grocy-next/shared-grocy-test-data` uses the ranges below 600 for the rows
 // of Grocy, and the same range holds the same table here: 400 to 499 for a
-// quantity unit, 600 to 699 for a product, and 700 to 799 for a pending scan.
+// quantity unit, 600 to 699 for a product, 700 to 799 for a pending scan, and
+// 900 to 999 for a stock entry.
 const QUANTITY_UNIT_ID = 400;
 const PRODUCT_ID = 600;
 const PENDING_SCAN_ID = 700;
+const STOCK_ENTRY_ID = 900;
 
 const SCAN_TIME = '2026-01-15T10:00:00.000Z';
 
@@ -46,6 +51,25 @@ export function aPendingScan(
     toLocationId: null,
     updatedAt: SCAN_TIME,
     writeInName: null,
+    ...overrides,
+  };
+}
+
+// This function makes one lookup result of a pending scan. The default result
+// has a name only: no brand, no quantity text, and no net quantity.
+export function aLookupResult(
+  overrides: Partial<LookupResult> = {},
+): LookupResult {
+  return {
+    brand: null,
+    imageUrl: null,
+    name: 'A looked-up product',
+    netQuantity: null,
+    netQuantityUnit: null,
+    packageShapes: [],
+    quantityText: null,
+    service: 'Open Food Facts',
+    sourceUrl: 'https://world.openfoodfacts.org/product/0000000000000',
     ...overrides,
   };
 }
@@ -85,6 +109,34 @@ export function aProductListItem(
     description: null,
     id: PRODUCT_ID,
     name: 'A product',
+    ...overrides,
+  };
+}
+
+// This function makes one stock entry of the product read. The default stock
+// entry is sealed, has the amount 1, and has no location and no dates.
+export function aStockEntry(overrides: Partial<StockEntry> = {}): StockEntry {
+  return {
+    amount: 1,
+    dueDate: null,
+    id: STOCK_ENTRY_ID,
+    locationId: null,
+    open: false,
+    purchasedDate: null,
+    stockId: 'stock-entry',
+    ...overrides,
+  };
+}
+
+// This function makes one stock entry of a sub-product in the product read of
+// a parent product. The default stock entry is sealed and can be opened.
+export function aSubProductStockEntry(
+  overrides: Partial<SubProductStockEntry> = {},
+): SubProductStockEntry {
+  return {
+    ...aStockEntry(),
+    canBeOpened: true,
+    productId: PRODUCT_ID + 1,
     ...overrides,
   };
 }
