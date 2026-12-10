@@ -209,9 +209,7 @@ describe('planOn', () => {
     // Assert
     // Source: issue #140, story 60, and ADR 0010. The accept takes the named
     // stock entry only.
-    expect(plan?.lines.map((line) => line.entry.stockId)).toEqual([
-      'scanned',
-    ]);
+    expect(plan?.lines.map((line) => line.entry.stockId)).toEqual(['scanned']);
   });
 
   test('a Consume of a parent product takes the stock entries of its sub-products', () => {
@@ -304,7 +302,9 @@ describe('planOn', () => {
   test('a Consume of part of an opened stock entry takes from the opened pack', () => {
     // Arrange
     const product = aProduct();
-    const entries = [aStockEntry({ amount: 3, locationId: FRIDGE, open: true })];
+    const entries = [
+      aStockEntry({ amount: 3, locationId: FRIDGE, open: true }),
+    ];
     const row = aPendingScan({
       amount: 1,
       bookingType: 'consume',

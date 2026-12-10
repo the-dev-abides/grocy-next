@@ -80,11 +80,7 @@ describe('proposeProduct', () => {
     ];
 
     // Act
-    const proposal = proposeProduct(
-      scan,
-      [OUNCE, KILOGRAM, GRAM],
-      conversions,
-    );
+    const proposal = proposeProduct(scan, [OUNCE, KILOGRAM, GRAM], conversions);
 
     // Assert
     // Source: issue #131. A household with gram, kilogram, ounce, and an

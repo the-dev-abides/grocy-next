@@ -18,9 +18,6 @@
       "path": "../../shared/next-api/tsconfig.lib.json"
     },
     {
-      "path": "../../shared/grocy-api/tsconfig.lib.json"
-    },
-    {
       "path": "../../shared/grocy-test-data/tsconfig.lib.json"
     }
   ]

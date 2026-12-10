@@ -65,9 +65,7 @@ describe('HealthController', () => {
       // Assert
       // Source: the requirements comment on issue #41. The startup probe
       // answers with failure when a listed migration has not run.
-      await expect(call).rejects.toBeInstanceOf(
-        ServiceUnavailableException,
-      );
+      await expect(call).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });
 
@@ -96,9 +94,7 @@ describe('HealthController', () => {
       // Assert
       // Source: issue #41. The readiness probe answers with failure when the
       // database does not answer.
-      await expect(call).rejects.toBeInstanceOf(
-        ServiceUnavailableException,
-      );
+      await expect(call).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });
 });
