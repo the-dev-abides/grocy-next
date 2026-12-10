@@ -499,33 +499,37 @@ describe('PurchaseScanPage with a hardware scanner', () => {
   });
 
   // Bug: https://github.com/the-dev-abides/grocy-next/issues/182
-  test.fails('a focused custom select keeps its key presses', async () => {
-    // Arrange
-    const user = userEvent.setup();
-    const rows: PendingScan[] = [];
-    apiServer.use(
-      ...masterDataHandlers(),
-      listHandler(rows),
-      createHandler(rows),
-    );
-    renderPage();
-    await user.click(screen.getByRole('button', { name: /Defaults/u }));
-    act(() => {
-      screen.getByRole('combobox', { name: 'Location' }).focus();
-    });
+  test.fails(
+    'a code and Enter on a focused custom select make no pending scan',
+    async () => {
+      // Arrange
+      const user = userEvent.setup();
+      const rows: PendingScan[] = [];
+      apiServer.use(
+        ...masterDataHandlers(),
+        listHandler(rows),
+        createHandler(rows),
+      );
+      renderPage();
+      await user.click(screen.getByRole('button', { name: /Defaults/u }));
+      act(() => {
+        screen.getByRole('combobox', { name: 'Location' }).focus();
+      });
 
-    // Act
-    await user.keyboard('4011{Enter}');
+      // Act
+      await user.keyboard('4011{Enter}');
 
-    // Assert
-    // A typed code after the keys makes a row. Thus the list below holds
-    // each row that the keys made.
-    await user.keyboard('{Escape}');
-    await user.type(codeField(), '5000{Enter}');
-    const list = scanSessionList();
-    await within(list).findByText('5000');
-    // Source: issue #141. A key on a select goes into that select, not to the
-    // listener.
-    expect(within(list).queryByText('4011')).not.toBeInTheDocument();
-  });
+      // Assert
+      // A typed code after the keys makes one more create call. When its row
+      // shows, the fake holds the row of each create call that the page sent.
+      // The Escape closes the select if the Enter opened it.
+      await user.keyboard('{Escape}');
+      await user.type(codeField(), '5000{Enter}');
+      await within(scanSessionList()).findByText('5000');
+      // Source: issue #141 and bug #182. A key on a select goes into that
+      // select, not to the listener. Thus only the typed code made a pending
+      // scan.
+      expect(rows.map(({ code }) => code)).toEqual(['5000']);
+    },
+  );
 });
