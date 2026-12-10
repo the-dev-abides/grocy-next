@@ -88,6 +88,17 @@ export function noConversions() {
   );
 }
 
+// The fake Grocy read of the resolved conversions of a product, with the rows
+// that the test gives.
+export function resolvedConversions(
+  rows: GrocySchemas['QuantityUnitConversionResolved'][],
+) {
+  return http.get(
+    `${GROCY_URL}/objects/quantity_unit_conversions_resolved`,
+    () => HttpResponse.json(rows),
+  );
+}
+
 // The fake Grocy read of the user settings. The two settings give the default
 // consume amount.
 export function userSettings(defaultAmount: number, isQuickAmountOn: boolean) {
@@ -102,6 +113,16 @@ export function purchaseHandler(
   entries: GrocySchemas['StockLogEntry'][],
 ) {
   return http.post(`${productUrl(productId)}/add`, () =>
+    HttpResponse.json(entries),
+  );
+}
+
+// The fake Grocy inventory. It answers with the stock log rows.
+export function inventoryHandler(
+  productId: number,
+  entries: GrocySchemas['StockLogEntry'][],
+) {
+  return http.post(`${productUrl(productId)}/inventory`, () =>
     HttpResponse.json(entries),
   );
 }

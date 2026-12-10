@@ -68,6 +68,23 @@ export const aQuantityUnit = rowBuilder<GrocySchemas['QuantityUnit']>({
   row_created_timestamp: null,
 });
 
+// One row of the Grocy view of the resolved conversions of a product. The view
+// takes its ids from the conversion rows, so the builder uses their range.
+export const aResolvedConversion = rowBuilder<
+  GrocySchemas['QuantityUnitConversionResolved']
+>({
+  factor: 1,
+  from_qu_id: ID_RANGE_STARTS.quantityUnit + 1,
+  from_qu_name: 'A quantity unit',
+  from_qu_name_plural: null,
+  id: ID_RANGE_STARTS.quantityUnitConversion,
+  path: '',
+  product_id: ID_RANGE_STARTS.product,
+  to_qu_id: ID_RANGE_STARTS.quantityUnit,
+  to_qu_name: 'A quantity unit',
+  to_qu_name_plural: null,
+});
+
 export const aQuantityUnitConversion = rowBuilder<
   GrocySchemas['QuantityUnitConversion']
 >({
