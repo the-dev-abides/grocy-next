@@ -1,7 +1,6 @@
 import type { TestingModule } from '@nestjs/testing';
 
 import {
-  activeRowsOf,
   aCreatedObject,
   aGrocyError,
   aLocation,
@@ -21,6 +20,7 @@ import type { CreateProduct } from './product.ts';
 
 import { ProductsController } from './products.controller.ts';
 import { ProductsModule } from './products.module.ts';
+import { tableHandler } from '../testing/grocy-tables.ts';
 
 const GROCY_URL = 'http://grocy.test/api';
 const OBJECTS_URL = `${GROCY_URL}/objects`;
@@ -37,14 +37,6 @@ interface GrocyWrite {
   body: unknown;
   method: string;
   path: string;
-}
-
-// The fake Grocy objects endpoint of one master data table. It applies the
-// `active=1` filter of the request, as Grocy does.
-function tableHandler(table: string, rows: readonly { active: number }[]) {
-  return http.get(`${OBJECTS_URL}/${table}`, ({ request }) =>
-    HttpResponse.json(activeRowsOf(rows, request.url)),
-  );
 }
 
 // The fake Grocy master data that the ids of a create name: one location,
