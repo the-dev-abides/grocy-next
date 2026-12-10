@@ -3,21 +3,25 @@ import type { components } from '@grocy-next/shared-grocy-api';
 type GrocySchemas = components['schemas'];
 
 // Each fake table has its own range of 100 ids, as ADR 0015 decided. Thus
-// two ids never collide. A product id in a conversion row is in the range
-// 600 to 699. No builder makes a product row yet.
-const ID_RANGE_STARTS = {
+// two ids never collide.
+export const ID_RANGE_STARTS = {
   location: 100,
+  product: 600,
+  productBarcode: 800,
   productGroup: 300,
   quantityUnit: 400,
   quantityUnitConversion: 500,
+  stockEntry: 900,
+  stockLogEntry: 700,
   store: 200,
+  transaction: 1000,
 } as const;
 
 const RANGE_SIZE = 100;
 
 // This function makes a row builder. The default row has the first id of the
 // range. A builder refuses an id outside the range of its table.
-function rowBuilder<Row extends { id: number }>(defaults: Row) {
+export function rowBuilder<Row extends { id: number }>(defaults: Row) {
   return (overrides: Partial<Row> = {}): Row => {
     const row = { ...defaults, ...overrides };
     if (row.id < defaults.id || row.id >= defaults.id + RANGE_SIZE) {
