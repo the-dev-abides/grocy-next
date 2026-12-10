@@ -15,7 +15,7 @@ import {
   productHandler,
   productUrl,
   purchaseHandler,
-  recordedBooking,
+  recordBookingBodies,
   resolvedConversions,
 } from '../testing/fake-grocy.ts';
 
@@ -227,7 +227,7 @@ describe('BookingsController create, a Purchase', () => {
       app.externalSystems.use(
         productHandler(A_PRODUCT_ID, PACK_PRODUCT),
         SIX_PIECES_A_PACK,
-        recordedBooking(PURCHASE_URL, bodies),
+        recordBookingBodies(PURCHASE_URL, bodies),
       );
       const row = await app.store({
         amount: 2,
@@ -252,7 +252,7 @@ describe('BookingsController create, a Purchase', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID, PACK_PRODUCT),
       SIX_PIECES_A_PACK,
-      recordedBooking(PURCHASE_URL, bodies),
+      recordBookingBodies(PURCHASE_URL, bodies),
     );
     const row = await app.store({
       amount: 2,
@@ -275,7 +275,7 @@ describe('BookingsController create, a Purchase', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID, PACK_PRODUCT),
       SIX_PIECES_A_PACK,
-      recordedBooking(PURCHASE_URL, bodies),
+      recordBookingBodies(PURCHASE_URL, bodies),
     );
     const row = await app.store({
       amount: 2,
@@ -300,7 +300,7 @@ describe('BookingsController create, a Purchase', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID, PACK_PRODUCT),
       SIX_PIECES_A_PACK,
-      recordedBooking(PURCHASE_URL, bodies),
+      recordBookingBodies(PURCHASE_URL, bodies),
     );
     const row = await app.store({
       amount: 2,
@@ -325,7 +325,7 @@ describe('BookingsController create, a Purchase', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID),
       noConversions(),
-      recordedBooking(PURCHASE_URL, bodies),
+      recordBookingBodies(PURCHASE_URL, bodies),
     );
     const row = await app.store({
       amount: 1,
@@ -417,7 +417,7 @@ describe('BookingsController create, an Inventory', () => {
       const bodies: unknown[] = [];
       app.externalSystems.use(
         productWithStock(4),
-        recordedBooking(INVENTORY_URL, bodies),
+        recordBookingBodies(INVENTORY_URL, bodies),
       );
       const row = await app.store({
         amount,

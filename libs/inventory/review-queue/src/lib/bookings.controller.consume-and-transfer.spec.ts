@@ -11,7 +11,7 @@ import {
   noConversions,
   productHandler,
   productUrl,
-  recordedBooking,
+  recordBookingBodies,
   resolvedConversions,
   stockEntriesHandler,
 } from '../testing/fake-grocy.ts';
@@ -168,7 +168,7 @@ describe('BookingsController create, a Consume', () => {
         aStockEntry({ amount: 5, location_id: FROM_LOCATION, open: 0 }),
       ]),
       recordedConsume([], -2),
-      recordedBooking(OPEN_URL, opens),
+      recordBookingBodies(OPEN_URL, opens),
     );
     const row = await app.store({
       amount: 2,
@@ -197,7 +197,7 @@ describe('BookingsController create, a Consume', () => {
         aStockEntry({ amount: 2, location_id: FROM_LOCATION, open: 0 }),
       ]),
       recordedConsume([], -2),
-      recordedBooking(OPEN_URL, opens),
+      recordBookingBodies(OPEN_URL, opens),
     );
     const row = await app.store({
       amount: 2,
@@ -328,7 +328,7 @@ describe('BookingsController create, a Transfer', () => {
     app.externalSystems.use(
       productHandler(A_PRODUCT_ID),
       noConversions(),
-      recordedBooking(TRANSFER_URL, bodies),
+      recordBookingBodies(TRANSFER_URL, bodies),
     );
     const row = await app.store({
       amount: 1,
