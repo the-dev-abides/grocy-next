@@ -72,8 +72,10 @@ function productReadHandlers(
   ];
 }
 
-// The fake Grocy for a product create. Grocy answers the new id, and the
-// trigger rows of the product are `conversionRows`. Each write goes into
+// The fake Grocy for a product create. Grocy answers the new id. The
+// conversion table of Grocy holds `conversionRows`: the trigger rows of the
+// product and the household conversions. A read of the table applies the
+// `product_id` filter of the request, as Grocy does. Each write goes into
 // `writes`, so a test can check what reached Grocy.
 function createHandlers(
   writes: GrocyWrite[],
@@ -94,9 +96,18 @@ function createHandlers(
       await record(request);
       return HttpResponse.json(aCreatedObject(A_PRODUCT_ID));
     }),
-    http.get(`${OBJECTS_URL}/quantity_unit_conversions`, () =>
-      HttpResponse.json(conversionRows),
-    ),
+    http.get(`${OBJECTS_URL}/quantity_unit_conversions`, ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const filters = searchParams.getAll('query[]');
+      const isProductFilter = filters.includes(
+        `product_id=${String(A_PRODUCT_ID)}`,
+      );
+      return HttpResponse.json(
+        isProductFilter
+          ? conversionRows.filter((row) => row.product_id === A_PRODUCT_ID)
+          : conversionRows,
+      );
+    }),
     http.post(
       `${OBJECTS_URL}/quantity_unit_conversions`,
       async ({ request }) => {
@@ -292,10 +303,18 @@ describe('ProductsController', () => {
 
     test('writes no product conversion when a household conversion covers the two units', async () => {
       // Arrange
-      // The Grocy trigger creates no row when a household conversion resolves
-      // the pair, so the product has no conversion rows.
+      // The household has a conversion from the pack to the gram. The Grocy
+      // trigger creates no row when a household conversion resolves the pair,
+      // so the product has no conversion rows.
       const writes: GrocyWrite[] = [];
-      grocy.use(...createHandlers(writes, [], aDetails(PACK)));
+      const householdRow = aQuantityUnitConversion({
+        factor: 500,
+        from_qu_id: PACK,
+        id: 501,
+        product_id: null,
+        to_qu_id: GRAM,
+      });
+      grocy.use(...createHandlers(writes, [householdRow], aDetails(PACK)));
 
       // Act
       await controller.create(
