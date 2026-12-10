@@ -254,10 +254,12 @@ describe('BookingsController create, a Consume', () => {
       bookingType: 'consume',
       transactionId: '1003',
     });
-    // Source: ADR 0017 and issue #140. The row leaves the queue.
-    await expect(app.pendingScansController.list()).resolves.toStrictEqual({
-      items: [],
-    });
+    // Source: ADR 0017 and issue #140. The row leaves the queue. No operation
+    // of the bookings controller reads a pending scan, so this test reads the
+    // table.
+    await expect(app.pendingScans.findOneBy({ id: row.id })).resolves.toBe(
+      null,
+    );
   });
 
   // Bug: https://github.com/the-dev-abides/grocy-next/issues/183. The amount
