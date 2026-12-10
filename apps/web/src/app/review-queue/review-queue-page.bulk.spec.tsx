@@ -1,8 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
-import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
 
 import type { CreateBooking, UpdatePendingScan } from '../api/next-api';
 
@@ -21,24 +19,12 @@ import {
   productHandler,
   updateHandler,
 } from '../../testing/pending-scan-handlers';
+import { renderReviewQueuePage } from '../../testing/render-review-queue-page';
 import {
   pickChoice,
   shownNames,
   tableRow,
 } from '../../testing/review-queue-screen';
-import { setupStore } from '../store';
-import { ReviewQueuePage } from './review-queue-page';
-
-// The page in a new store and a memory router.
-function renderPage() {
-  render(
-    <Provider store={setupStore()}>
-      <MemoryRouter initialEntries={['/review-queue']}>
-        <ReviewQueuePage />
-      </MemoryRouter>
-    </Provider>,
-  );
-}
 
 // The fake that records the pending scan id of each booking, in the order of
 // the calls. It gives no answer, so the next handler books the row.
@@ -110,7 +96,7 @@ describe('ReviewQueuePage', () => {
       bookingOrderHandler(booked),
       acceptHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRow('Bananas');
     await pickChoice(user, 'Location', 'Pantry');
 
@@ -158,7 +144,7 @@ describe('ReviewQueuePage', () => {
       listHandler(rows),
       deleteHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRow('Bananas');
     await pickChoice(user, 'Location', 'Pantry');
 
@@ -197,7 +183,7 @@ describe('ReviewQueuePage', () => {
       bookingOrderHandler(booked),
       acceptHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRow('Apples');
 
     // Act
@@ -254,7 +240,7 @@ describe('ReviewQueuePage', () => {
       bookingOrderHandler(booked),
       acceptHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRow('Bananas');
 
     // Act
@@ -284,7 +270,7 @@ describe('ReviewQueuePage', () => {
       listHandler(rows),
       updateHandler(rows, bodies),
     );
-    renderPage();
+    renderReviewQueuePage();
     await user.click(
       within(await tableRow('Milk')).getByRole('checkbox', {
         name: 'Check Milk',
@@ -339,7 +325,7 @@ describe('ReviewQueuePage', () => {
       productHandler([aProduct({ id: 600, name: 'Apples' })]),
       acceptHandler(rows),
     );
-    renderPage();
+    renderReviewQueuePage();
     await tableRow('Apples');
     await user.click(screen.getByRole('button', { name: 'Cards' }));
     const cards = await screen.findByRole('list', { name: 'Pending scans' });
@@ -388,7 +374,7 @@ describe('ReviewQueuePage', () => {
         listHandler(rows),
         productHandler([aProduct({ id: 600, name: 'Apples' })]),
       );
-      renderPage();
+      renderReviewQueuePage();
       await tableRow('Apples');
 
       // Act

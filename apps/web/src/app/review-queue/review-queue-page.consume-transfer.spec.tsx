@@ -1,7 +1,5 @@
-import { render, waitFor, within } from '@testing-library/react';
+import { waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
 
 import type { UpdatePendingScan } from '../api/next-api';
 
@@ -19,20 +17,13 @@ import {
   productHandler,
   updateHandler,
 } from '../../testing/pending-scan-handlers';
+import { renderReviewQueuePage } from '../../testing/render-review-queue-page';
 import { tableRow, tableRows } from '../../testing/review-queue-screen';
-import { setupStore } from '../store';
-import { ReviewQueuePage } from './review-queue-page';
 
 // The page in a new store and a memory router. The function returns when the
 // table shows.
 async function renderPage() {
-  render(
-    <Provider store={setupStore()}>
-      <MemoryRouter initialEntries={['/review-queue']}>
-        <ReviewQueuePage />
-      </MemoryRouter>
-    </Provider>,
-  );
+  renderReviewQueuePage();
   await tableRows();
 }
 
