@@ -69,6 +69,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.4.0",
-    "@nestjs/testing": "^12.6.3"
+    "@nestjs/testing": "^12.6.3",
+    "light-my-request": "^7.0.0"
   }
 }
