@@ -13,6 +13,7 @@ import type {
 import { apiServer } from '../../testing/api-server';
 import { masterDataHandlers } from '../../testing/master-data-handlers';
 import {
+  aLookupResult,
   aPendingScan,
   aProduct,
   aProductListItem,
@@ -43,17 +44,14 @@ function renderPage() {
 
 // The lookup result of UPC 196633911698 from issue #131: a bag of 4450 g.
 function rolledOatsLookup(): LookupResult {
-  return {
+  return aLookupResult({
     brand: 'Kirkland Signature',
-    imageUrl: null,
     name: 'Rolled oats',
     netQuantity: 4450,
     netQuantityUnit: 'g',
     packageShapes: ['en:bag'],
     quantityText: '4.45kg',
-    service: 'Open Food Facts',
-    sourceUrl: 'https://world.openfoodfacts.org/product/196633911698',
-  };
+  });
 }
 
 describe('ReviewQueuePage', () => {
