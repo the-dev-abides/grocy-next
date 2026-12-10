@@ -15,6 +15,7 @@ import {
   productHandler,
   productUrl,
   purchaseHandler,
+  recordedBooking,
   resolvedConversions,
 } from '../testing/fake-grocy.ts';
 
@@ -35,15 +36,6 @@ const PACK_PRODUCT = { qu_id_purchase: PACK_ID, qu_id_stock: PIECE_ID };
 const SIX_PIECES_A_PACK = resolvedConversions([
   aResolvedConversion({ factor: 6, from_qu_id: PACK_ID, to_qu_id: PIECE_ID }),
 ]);
-
-// The fake Grocy booking at the address that the test gives. It puts each body
-// that Grocy gets in the list of the test and answers with the stock log rows.
-function recordedBooking(url: string, bodies: unknown[]) {
-  return http.post(url, async ({ request }) => {
-    bodies.push(await request.json());
-    return HttpResponse.json([aStockLogEntry()]);
-  });
-}
 
 // The fake Grocy read of the product with its own stock in the stock unit.
 function productWithStock(stockAmount: number) {
