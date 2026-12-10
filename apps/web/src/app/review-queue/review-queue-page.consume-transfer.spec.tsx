@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
@@ -23,11 +23,6 @@ import { tableRow, tableRows } from '../../testing/review-queue-screen';
 import { setupStore } from '../store';
 import { ReviewQueuePage } from './review-queue-page';
 
-// The time limit for the first draw of the table. The first draw in a spec
-// file loads the code of the page. On a busy machine, this can take more than
-// the default limit of one second.
-const FIRST_DRAW_TIMEOUT = 5000;
-
 // The page in a new store and a memory router. The function returns when the
 // table shows.
 async function renderPage() {
@@ -38,11 +33,7 @@ async function renderPage() {
       </MemoryRouter>
     </Provider>,
   );
-  await screen.findByRole(
-    'table',
-    { name: 'Pending scans' },
-    { timeout: FIRST_DRAW_TIMEOUT },
-  );
+  await tableRows();
 }
 
 // The master data of the tests: one product, the Fridge and the Pantry, and
